@@ -35,7 +35,7 @@
         },
         "width": 120,
         "height": 6,
-        "content": "",
+        "content": "Luan Le",
         "fontName": "SourceSans3Semibold",
         "fontSize": 12,
         "fontColor": "#FFFFFF",
@@ -60,7 +60,7 @@
         },
         "width": 120,
         "height": 5,
-        "content": "",
+        "content": "Senior Software Engineer",
         "fontName": "SourceSans3",
         "fontSize": 8.5,
         "fontColor": "#DBEAFE",
@@ -85,7 +85,7 @@
         },
         "width": 178,
         "height": 9,
-        "content": "",
+        "content": "luan@example.com  ·  +84 90 123 4567  ·  https://wa.me/84901234567  ·  https://www.linkedin.com/in/luanle  ·  https://luanle.dev  ·  Ho Chi Minh City, GMT+7",
         "fontName": "SourceSans3",
         "fontSize": 7.6,
         "fontColor": "#E5E7EB",
@@ -110,7 +110,7 @@
         },
         "width": 46,
         "height": 5,
-        "content": "",
+        "content": "PROPOSAL",
         "fontName": "SourceSans3",
         "fontSize": 8,
         "fontColor": "#93C5FD",
@@ -135,7 +135,7 @@
         },
         "width": 178,
         "height": 8,
-        "content": "",
+        "content": "Support ticket routing with CRM sync",
         "fontName": "SourceSans3Semibold",
         "fontSize": 18,
         "fontColor": "#172554",
@@ -160,7 +160,7 @@
         },
         "width": 178,
         "height": 4.8,
-        "content": "",
+        "content": "A phased plan to classify tickets, route them safely and write clean records back to your",
         "fontName": "SourceSans3",
         "fontSize": 9.3,
         "fontColor": "#6B7280",
@@ -177,15 +177,40 @@
         }
       },
       {
-        "name": "prepared_for_label_0008",
+        "name": "subtitle_0008",
         "type": "text",
         "position": {
           "x": 16,
-          "y": 59.7
+          "y": 54.7
+        },
+        "width": 178,
+        "height": 4.8,
+        "content": "CRM.",
+        "fontName": "SourceSans3",
+        "fontSize": 9.3,
+        "fontColor": "#6B7280",
+        "backgroundColor": "",
+        "verticalAlignment": "top",
+        "alignment": "left",
+        "lineHeight": 1.25,
+        "readOnly": false,
+        "required": false,
+        "dynamicFontSize": {
+          "min": 7.300000000000001,
+          "max": 9.3,
+          "fit": "vertical"
+        }
+      },
+      {
+        "name": "prepared_for_label_0009",
+        "type": "text",
+        "position": {
+          "x": 16,
+          "y": 64.5
         },
         "width": 95,
         "height": 3.8,
-        "content": "",
+        "content": "PREPARED FOR",
         "fontName": "SourceSans3Semibold",
         "fontSize": 6.8,
         "fontColor": "#6B7280",
@@ -202,15 +227,15 @@
         }
       },
       {
-        "name": "prepared_for_0009",
+        "name": "prepared_for_0010",
         "type": "text",
         "position": {
           "x": 16,
-          "y": 64.3
+          "y": 69.1
         },
         "width": 100,
         "height": 4.4,
-        "content": "",
+        "content": "Hiring team at Northstar Support",
         "fontName": "SourceSans3",
         "fontSize": 9.6,
         "fontColor": "#1F2937",
@@ -227,15 +252,15 @@
         }
       },
       {
-        "name": "date_label_0010",
+        "name": "date_label_0011",
         "type": "text",
         "position": {
           "x": 132,
-          "y": 59.7
+          "y": 64.5
         },
         "width": 62,
         "height": 3.8,
-        "content": "",
+        "content": "DATE",
         "fontName": "SourceSans3Semibold",
         "fontSize": 6.8,
         "fontColor": "#6B7280",
@@ -252,15 +277,15 @@
         }
       },
       {
-        "name": "date_0011",
+        "name": "date_0012",
         "type": "text",
         "position": {
           "x": 132,
-          "y": 64.3
+          "y": 69.1
         },
         "width": 62,
         "height": 4.4,
-        "content": "",
+        "content": "25 November 2026",
         "fontName": "SourceSans3",
         "fontSize": 9.2,
         "fontColor": "#1F2937",
@@ -277,15 +302,15 @@
         }
       },
       {
-        "name": "valid_until_0012",
+        "name": "valid_until_0013",
         "type": "text",
         "position": {
           "x": 122,
-          "y": 68.9
+          "y": 73.7
         },
         "width": 72,
         "height": 3.8,
-        "content": "",
+        "content": "Valid until 9 December 2026",
         "fontName": "SourceSans3",
         "fontSize": 7.2,
         "fontColor": "#6B7280",
@@ -302,11 +327,11 @@
         }
       },
       {
-        "name": "divider_0013",
+        "name": "divider_0014",
         "type": "line",
         "position": {
           "x": 16,
-          "y": 76.7
+          "y": 81.5
         },
         "width": 178,
         "height": 0.3,
@@ -314,15 +339,15 @@
         "readOnly": true
       },
       {
-        "name": "section_heading_0014",
+        "name": "section_heading_0015",
         "type": "text",
         "position": {
           "x": 16,
-          "y": 82.7
+          "y": 87.5
         },
         "width": 178,
         "height": 5.2,
-        "content": "",
+        "content": "SUMMARY",
         "fontName": "SourceSans3Semibold",
         "fontSize": 10.2,
         "fontColor": "#1E3A8A",
@@ -339,41 +364,16 @@
         }
       },
       {
-        "name": "section_rule_0015",
+        "name": "section_rule_0016",
         "type": "line",
         "position": {
           "x": 16,
-          "y": 88.9
+          "y": 93.7
         },
         "width": 26,
         "height": 0.3,
         "color": "#BFDBFE",
         "readOnly": true
-      },
-      {
-        "name": "paragraph_0016",
-        "type": "text",
-        "position": {
-          "x": 16,
-          "y": 91.3
-        },
-        "width": 178,
-        "height": 4.8,
-        "content": "",
-        "fontName": "SourceSans3",
-        "fontSize": 9.8,
-        "fontColor": "#1F2937",
-        "backgroundColor": "",
-        "verticalAlignment": "top",
-        "alignment": "left",
-        "lineHeight": 1.3,
-        "readOnly": false,
-        "required": false,
-        "dynamicFontSize": {
-          "min": 7.800000000000001,
-          "max": 9.8,
-          "fit": "vertical"
-        }
       },
       {
         "name": "paragraph_0017",
@@ -384,7 +384,7 @@
         },
         "width": 178,
         "height": 4.8,
-        "content": "",
+        "content": "Your agents read each ticket, pick a category and copy the details into the CRM by hand. That slows",
         "fontName": "SourceSans3",
         "fontSize": 9.8,
         "fontColor": "#1F2937",
@@ -409,7 +409,7 @@
         },
         "width": 178,
         "height": 4.8,
-        "content": "",
+        "content": "first response and leaves room for inconsistent routing.",
         "fontName": "SourceSans3",
         "fontSize": 9.8,
         "fontColor": "#1F2937",
@@ -434,7 +434,7 @@
         },
         "width": 178,
         "height": 4.8,
-        "content": "",
+        "content": "I propose a workflow that suggests a category for every incoming request, sends it to the right team and",
         "fontName": "SourceSans3",
         "fontSize": 9.8,
         "fontColor": "#1F2937",
@@ -459,7 +459,7 @@
         },
         "width": 178,
         "height": 4.8,
-        "content": "",
+        "content": "writes a clean activity record to the CRM. It runs in shadow mode first, so your team can check its",
         "fontName": "SourceSans3",
         "fontSize": 9.8,
         "fontColor": "#1F2937",
@@ -484,7 +484,7 @@
         },
         "width": 178,
         "height": 4.8,
-        "content": "",
+        "content": "choices before routing changes. Success is measured on your own queue: faster first response, fewer",
         "fontName": "SourceSans3",
         "fontSize": 9.8,
         "fontColor": "#1F2937",
@@ -509,7 +509,7 @@
         },
         "width": 178,
         "height": 4.8,
-        "content": "",
+        "content": "misrouted tickets and a tested accuracy baseline.",
         "fontName": "SourceSans3",
         "fontSize": 9.8,
         "fontColor": "#1F2937",
@@ -526,15 +526,65 @@
         }
       },
       {
-        "name": "section_heading_0023",
+        "name": "paragraph_0023",
         "type": "text",
         "position": {
           "x": 16,
-          "y": 131.5
+          "y": 128.5
+        },
+        "width": 178,
+        "height": 4.8,
+        "content": "The plan takes six weeks at an indicative USD 4,800 to 6,200. The next step is a 15-minute call to",
+        "fontName": "SourceSans3",
+        "fontSize": 9.8,
+        "fontColor": "#1F2937",
+        "backgroundColor": "",
+        "verticalAlignment": "top",
+        "alignment": "left",
+        "lineHeight": 1.3,
+        "readOnly": false,
+        "required": false,
+        "dynamicFontSize": {
+          "min": 7.800000000000001,
+          "max": 9.8,
+          "fit": "vertical"
+        }
+      },
+      {
+        "name": "paragraph_0024",
+        "type": "text",
+        "position": {
+          "x": 16,
+          "y": 133.3
+        },
+        "width": 178,
+        "height": 4.8,
+        "content": "confirm the queue and the CRM.",
+        "fontName": "SourceSans3",
+        "fontSize": 9.8,
+        "fontColor": "#1F2937",
+        "backgroundColor": "",
+        "verticalAlignment": "top",
+        "alignment": "left",
+        "lineHeight": 1.3,
+        "readOnly": false,
+        "required": false,
+        "dynamicFontSize": {
+          "min": 7.800000000000001,
+          "max": 9.8,
+          "fit": "vertical"
+        }
+      },
+      {
+        "name": "section_heading_0025",
+        "type": "text",
+        "position": {
+          "x": 16,
+          "y": 142.9
         },
         "width": 178,
         "height": 5.2,
-        "content": "",
+        "content": "PROPOSED APPROACH",
         "fontName": "SourceSans3Semibold",
         "fontSize": 10.2,
         "fontColor": "#1E3A8A",
@@ -551,11 +601,11 @@
         }
       },
       {
-        "name": "section_rule_0024",
+        "name": "section_rule_0026",
         "type": "line",
         "position": {
           "x": 16,
-          "y": 137.7
+          "y": 149.1
         },
         "width": 26,
         "height": 0.3,
@@ -563,15 +613,15 @@
         "readOnly": true
       },
       {
-        "name": "step_title_0025",
+        "name": "step_title_0027",
         "type": "text",
         "position": {
           "x": 16,
-          "y": 140.1
+          "y": 151.5
         },
         "width": 170,
         "height": 4.6,
-        "content": "",
+        "content": "01  Review the real queue",
         "fontName": "SourceSans3Semibold",
         "fontSize": 9.6,
         "fontColor": "#172554",
@@ -588,72 +638,22 @@
         }
       },
       {
-        "name": "paragraph_0026",
+        "name": "paragraph_0028",
         "type": "text",
         "position": {
           "x": 22,
-          "y": 145.1
-        },
-        "width": 172,
-        "height": 4.8,
-        "content": "",
-        "fontName": "SourceSans3",
-        "fontSize": 9.6,
-        "fontColor": "#1F2937",
-        "backgroundColor": "",
-        "verticalAlignment": "top",
-        "alignment": "left",
-        "lineHeight": 1.3,
-        "readOnly": false,
-        "required": false,
-        "dynamicFontSize": {
-          "min": 7.6,
-          "max": 9.6,
-          "fit": "vertical"
-        }
-      },
-      {
-        "name": "paragraph_0027",
-        "type": "text",
-        "position": {
-          "x": 22,
-          "y": 149.9
-        },
-        "width": 172,
-        "height": 4.8,
-        "content": "",
-        "fontName": "SourceSans3",
-        "fontSize": 9.6,
-        "fontColor": "#1F2937",
-        "backgroundColor": "",
-        "verticalAlignment": "top",
-        "alignment": "left",
-        "lineHeight": 1.3,
-        "readOnly": false,
-        "required": false,
-        "dynamicFontSize": {
-          "min": 7.6,
-          "max": 9.6,
-          "fit": "vertical"
-        }
-      },
-      {
-        "name": "step_title_0028",
-        "type": "text",
-        "position": {
-          "x": 16,
           "y": 156.5
         },
-        "width": 170,
-        "height": 4.6,
-        "content": "",
-        "fontName": "SourceSans3Semibold",
+        "width": 172,
+        "height": 4.8,
+        "content": "I go through 100 to 200 past tickets with your team, agree the categories that matter and list the CRM",
+        "fontName": "SourceSans3",
         "fontSize": 9.6,
-        "fontColor": "#172554",
+        "fontColor": "#1F2937",
         "backgroundColor": "",
         "verticalAlignment": "top",
         "alignment": "left",
-        "lineHeight": 1.25,
+        "lineHeight": 1.3,
         "readOnly": false,
         "required": false,
         "dynamicFontSize": {
@@ -667,11 +667,11 @@
         "type": "text",
         "position": {
           "x": 22,
-          "y": 161.5
+          "y": 161.3
         },
         "width": 172,
         "height": 4.8,
-        "content": "",
+        "content": "fields agents actually use. Finishes in week one.",
         "fontName": "SourceSans3",
         "fontSize": 9.6,
         "fontColor": "#1F2937",
@@ -688,40 +688,15 @@
         }
       },
       {
-        "name": "paragraph_0030",
-        "type": "text",
-        "position": {
-          "x": 22,
-          "y": 166.3
-        },
-        "width": 172,
-        "height": 4.8,
-        "content": "",
-        "fontName": "SourceSans3",
-        "fontSize": 9.6,
-        "fontColor": "#1F2937",
-        "backgroundColor": "",
-        "verticalAlignment": "top",
-        "alignment": "left",
-        "lineHeight": 1.3,
-        "readOnly": false,
-        "required": false,
-        "dynamicFontSize": {
-          "min": 7.6,
-          "max": 9.6,
-          "fit": "vertical"
-        }
-      },
-      {
-        "name": "step_title_0031",
+        "name": "step_title_0030",
         "type": "text",
         "position": {
           "x": 16,
-          "y": 172.9
+          "y": 167.9
         },
         "width": 170,
         "height": 4.6,
-        "content": "",
+        "content": "02  Agree the rules",
         "fontName": "SourceSans3Semibold",
         "fontSize": 9.6,
         "fontColor": "#172554",
@@ -729,6 +704,31 @@
         "verticalAlignment": "top",
         "alignment": "left",
         "lineHeight": 1.25,
+        "readOnly": false,
+        "required": false,
+        "dynamicFontSize": {
+          "min": 7.6,
+          "max": 9.6,
+          "fit": "vertical"
+        }
+      },
+      {
+        "name": "paragraph_0031",
+        "type": "text",
+        "position": {
+          "x": 22,
+          "y": 172.9
+        },
+        "width": 172,
+        "height": 4.8,
+        "content": "Set confidence thresholds, human review for uncertain tickets, duplicate handling and the exact record",
+        "fontName": "SourceSans3",
+        "fontSize": 9.6,
+        "fontColor": "#1F2937",
+        "backgroundColor": "",
+        "verticalAlignment": "top",
+        "alignment": "left",
+        "lineHeight": 1.3,
         "readOnly": false,
         "required": false,
         "dynamicFontSize": {
@@ -742,11 +742,11 @@
         "type": "text",
         "position": {
           "x": 22,
-          "y": 177.9
+          "y": 177.7
         },
         "width": 172,
         "height": 4.8,
-        "content": "",
+        "content": "written to the CRM. Finishes at the end of week two.",
         "fontName": "SourceSans3",
         "fontSize": 9.6,
         "fontColor": "#1F2937",
@@ -763,40 +763,15 @@
         }
       },
       {
-        "name": "paragraph_0033",
-        "type": "text",
-        "position": {
-          "x": 22,
-          "y": 182.7
-        },
-        "width": 172,
-        "height": 4.8,
-        "content": "",
-        "fontName": "SourceSans3",
-        "fontSize": 9.6,
-        "fontColor": "#1F2937",
-        "backgroundColor": "",
-        "verticalAlignment": "top",
-        "alignment": "left",
-        "lineHeight": 1.3,
-        "readOnly": false,
-        "required": false,
-        "dynamicFontSize": {
-          "min": 7.6,
-          "max": 9.6,
-          "fit": "vertical"
-        }
-      },
-      {
-        "name": "step_title_0034",
+        "name": "step_title_0033",
         "type": "text",
         "position": {
           "x": 16,
-          "y": 189.3
+          "y": 184.3
         },
         "width": 170,
         "height": 4.6,
-        "content": "",
+        "content": "03  Pilot in shadow mode",
         "fontName": "SourceSans3Semibold",
         "fontSize": 9.6,
         "fontColor": "#172554",
@@ -813,15 +788,40 @@
         }
       },
       {
+        "name": "paragraph_0034",
+        "type": "text",
+        "position": {
+          "x": 22,
+          "y": 189.3
+        },
+        "width": 172,
+        "height": 4.8,
+        "content": "The model suggests categories on live tickets for two weeks while your team routes as usual. Finishes at",
+        "fontName": "SourceSans3",
+        "fontSize": 9.6,
+        "fontColor": "#1F2937",
+        "backgroundColor": "",
+        "verticalAlignment": "top",
+        "alignment": "left",
+        "lineHeight": 1.3,
+        "readOnly": false,
+        "required": false,
+        "dynamicFontSize": {
+          "min": 7.6,
+          "max": 9.6,
+          "fit": "vertical"
+        }
+      },
+      {
         "name": "paragraph_0035",
         "type": "text",
         "position": {
           "x": 22,
-          "y": 194.3
+          "y": 194.1
         },
         "width": 172,
         "height": 4.8,
-        "content": "",
+        "content": "the end of week four.",
         "fontName": "SourceSans3",
         "fontSize": 9.6,
         "fontColor": "#1F2937",
@@ -838,40 +838,90 @@
         }
       },
       {
-        "name": "paragraph_0036",
-        "type": "text",
-        "position": {
-          "x": 22,
-          "y": 199.1
-        },
-        "width": 172,
-        "height": 4.8,
-        "content": "",
-        "fontName": "SourceSans3",
-        "fontSize": 9.6,
-        "fontColor": "#1F2937",
-        "backgroundColor": "",
-        "verticalAlignment": "top",
-        "alignment": "left",
-        "lineHeight": 1.3,
-        "readOnly": false,
-        "required": false,
-        "dynamicFontSize": {
-          "min": 7.6,
-          "max": 9.6,
-          "fit": "vertical"
-        }
-      },
-      {
-        "name": "section_heading_0037",
+        "name": "step_title_0036",
         "type": "text",
         "position": {
           "x": 16,
-          "y": 208.7
+          "y": 200.7
+        },
+        "width": 170,
+        "height": 4.6,
+        "content": "04  Harden and hand over",
+        "fontName": "SourceSans3Semibold",
+        "fontSize": 9.6,
+        "fontColor": "#172554",
+        "backgroundColor": "",
+        "verticalAlignment": "top",
+        "alignment": "left",
+        "lineHeight": 1.25,
+        "readOnly": false,
+        "required": false,
+        "dynamicFontSize": {
+          "min": 7.6,
+          "max": 9.6,
+          "fit": "vertical"
+        }
+      },
+      {
+        "name": "paragraph_0037",
+        "type": "text",
+        "position": {
+          "x": 22,
+          "y": 205.7
+        },
+        "width": 172,
+        "height": 4.8,
+        "content": "Add retries, logs and monitoring, then write a short guide on changing categories and checking a bad",
+        "fontName": "SourceSans3",
+        "fontSize": 9.6,
+        "fontColor": "#1F2937",
+        "backgroundColor": "",
+        "verticalAlignment": "top",
+        "alignment": "left",
+        "lineHeight": 1.3,
+        "readOnly": false,
+        "required": false,
+        "dynamicFontSize": {
+          "min": 7.6,
+          "max": 9.6,
+          "fit": "vertical"
+        }
+      },
+      {
+        "name": "paragraph_0038",
+        "type": "text",
+        "position": {
+          "x": 22,
+          "y": 210.5
+        },
+        "width": 172,
+        "height": 4.8,
+        "content": "classification. Finishes in week six.",
+        "fontName": "SourceSans3",
+        "fontSize": 9.6,
+        "fontColor": "#1F2937",
+        "backgroundColor": "",
+        "verticalAlignment": "top",
+        "alignment": "left",
+        "lineHeight": 1.3,
+        "readOnly": false,
+        "required": false,
+        "dynamicFontSize": {
+          "min": 7.6,
+          "max": 9.6,
+          "fit": "vertical"
+        }
+      },
+      {
+        "name": "section_heading_0039",
+        "type": "text",
+        "position": {
+          "x": 16,
+          "y": 220.1
         },
         "width": 178,
         "height": 5.2,
-        "content": "",
+        "content": "DELIVERABLES AND SCOPE",
         "fontName": "SourceSans3Semibold",
         "fontSize": 10.2,
         "fontColor": "#1E3A8A",
@@ -888,11 +938,11 @@
         }
       },
       {
-        "name": "section_rule_0038",
+        "name": "section_rule_0040",
         "type": "line",
         "position": {
           "x": 16,
-          "y": 214.9
+          "y": 226.3
         },
         "width": 26,
         "height": 0.3,
@@ -900,65 +950,15 @@
         "readOnly": true
       },
       {
-        "name": "bullet_0039",
-        "type": "text",
-        "position": {
-          "x": 16,
-          "y": 217.3
-        },
-        "width": 4,
-        "height": 4.9,
-        "content": "",
-        "fontName": "SourceSans3",
-        "fontSize": 9.8,
-        "fontColor": "#1E3A8A",
-        "backgroundColor": "",
-        "verticalAlignment": "top",
-        "alignment": "left",
-        "lineHeight": 1.25,
-        "readOnly": false,
-        "required": false,
-        "dynamicFontSize": {
-          "min": 7.800000000000001,
-          "max": 9.8,
-          "fit": "vertical"
-        }
-      },
-      {
-        "name": "bullet_text_0040",
-        "type": "text",
-        "position": {
-          "x": 20.5,
-          "y": 217.3
-        },
-        "width": 173.5,
-        "height": 4.9,
-        "content": "",
-        "fontName": "SourceSans3",
-        "fontSize": 9.7,
-        "fontColor": "#1F2937",
-        "backgroundColor": "",
-        "verticalAlignment": "top",
-        "alignment": "left",
-        "lineHeight": 1.3,
-        "readOnly": false,
-        "required": false,
-        "dynamicFontSize": {
-          "min": 7.699999999999999,
-          "max": 9.7,
-          "fit": "vertical"
-        }
-      },
-      {
         "name": "bullet_0041",
         "type": "text",
         "position": {
           "x": 16,
-          "y": 223.4
+          "y": 228.7
         },
         "width": 4,
         "height": 4.9,
-        "content": "",
+        "content": "•",
         "fontName": "SourceSans3",
         "fontSize": 9.8,
         "fontColor": "#1E3A8A",
@@ -979,11 +979,11 @@
         "type": "text",
         "position": {
           "x": 20.5,
-          "y": 223.4
+          "y": 228.7
         },
         "width": 173.5,
         "height": 4.9,
-        "content": "",
+        "content": "An agreed category list, routing rules and confidence thresholds",
         "fontName": "SourceSans3",
         "fontSize": 9.7,
         "fontColor": "#1F2937",
@@ -1004,11 +1004,11 @@
         "type": "text",
         "position": {
           "x": 16,
-          "y": 229.5
+          "y": 234.8
         },
         "width": 4,
         "height": 4.9,
-        "content": "",
+        "content": "•",
         "fontName": "SourceSans3",
         "fontSize": 9.8,
         "fontColor": "#1E3A8A",
@@ -1029,11 +1029,11 @@
         "type": "text",
         "position": {
           "x": 20.5,
-          "y": 229.5
+          "y": 234.8
         },
         "width": 173.5,
         "height": 4.9,
-        "content": "",
+        "content": "A working connector for one channel, with CRM activity and contact sync",
         "fontName": "SourceSans3",
         "fontSize": 9.7,
         "fontColor": "#1F2937",
@@ -1054,11 +1054,11 @@
         "type": "text",
         "position": {
           "x": 16,
-          "y": 235.6
+          "y": 240.9
         },
         "width": 4,
         "height": 4.9,
-        "content": "",
+        "content": "•",
         "fontName": "SourceSans3",
         "fontSize": 9.8,
         "fontColor": "#1E3A8A",
@@ -1079,11 +1079,11 @@
         "type": "text",
         "position": {
           "x": 20.5,
-          "y": 235.6
+          "y": 240.9
         },
         "width": 173.5,
         "height": 4.9,
-        "content": "",
+        "content": "A shadow-mode report with accuracy, false routes and sample failures",
         "fontName": "SourceSans3",
         "fontSize": 9.7,
         "fontColor": "#1F2937",
@@ -1104,11 +1104,11 @@
         "type": "text",
         "position": {
           "x": 16,
-          "y": 241.7
+          "y": 247
         },
         "width": 4,
         "height": 4.9,
-        "content": "",
+        "content": "•",
         "fontName": "SourceSans3",
         "fontSize": 9.8,
         "fontColor": "#1E3A8A",
@@ -1129,11 +1129,11 @@
         "type": "text",
         "position": {
           "x": 20.5,
-          "y": 241.7
+          "y": 247
         },
         "width": 173.5,
         "height": 4.9,
-        "content": "",
+        "content": "A short operator guide covering retries, escalations and rollback",
         "fontName": "SourceSans3",
         "fontSize": 9.7,
         "fontColor": "#1F2937",
@@ -1150,471 +1150,15 @@
         }
       },
       {
-        "name": "section_heading_0049",
+        "name": "bullet_0049",
         "type": "text",
         "position": {
           "x": 16,
-          "y": 252.2
-        },
-        "width": 178,
-        "height": 5.2,
-        "content": "",
-        "fontName": "SourceSans3Semibold",
-        "fontSize": 10.2,
-        "fontColor": "#1E3A8A",
-        "backgroundColor": "",
-        "verticalAlignment": "top",
-        "alignment": "left",
-        "lineHeight": 1.25,
-        "readOnly": false,
-        "required": false,
-        "dynamicFontSize": {
-          "min": 8.2,
-          "max": 10.2,
-          "fit": "vertical"
-        }
-      },
-      {
-        "name": "section_rule_0050",
-        "type": "line",
-        "position": {
-          "x": 16,
-          "y": 258.4
-        },
-        "width": 26,
-        "height": 0.3,
-        "color": "#BFDBFE",
-        "readOnly": true
-      },
-      {
-        "name": "table_shade_0051",
-        "type": "rectangle",
-        "position": {
-          "x": 16,
-          "y": 260.8
-        },
-        "width": 178,
-        "height": 8.1,
-        "color": "#F3F6FA",
-        "borderColor": "#F3F6FA",
-        "borderWidth": 0,
-        "readOnly": true
-      },
-      {
-        "name": "table_key_0052",
-        "type": "text",
-        "position": {
-          "x": 19,
-          "y": 262.5
-        },
-        "width": 52,
-        "height": 4.7,
-        "content": "",
-        "fontName": "SourceSans3Semibold",
-        "fontSize": 8.8,
-        "fontColor": "#1E3A8A",
-        "backgroundColor": "",
-        "verticalAlignment": "top",
-        "alignment": "left",
-        "lineHeight": 1.25,
-        "readOnly": false,
-        "required": false,
-        "dynamicFontSize": {
-          "min": 6.800000000000001,
-          "max": 8.8,
-          "fit": "vertical"
-        }
-      },
-      {
-        "name": "table_value_0053",
-        "type": "text",
-        "position": {
-          "x": 73,
-          "y": 262.5
-        },
-        "width": 118,
-        "height": 4.7,
-        "content": "",
-        "fontName": "SourceSans3",
-        "fontSize": 9.3,
-        "fontColor": "#1F2937",
-        "backgroundColor": "",
-        "verticalAlignment": "top",
-        "alignment": "left",
-        "lineHeight": 1.25,
-        "readOnly": false,
-        "required": false,
-        "dynamicFontSize": {
-          "min": 7.300000000000001,
-          "max": 9.3,
-          "fit": "vertical"
-        }
-      },
-      {
-        "name": "footer_rule_0088",
-        "type": "line",
-        "position": {
-          "x": 16,
-          "y": 283
-        },
-        "width": 178,
-        "height": 0.3,
-        "color": "#E5E7EB",
-        "readOnly": true
-      },
-      {
-        "name": "footer_identity_0089",
-        "type": "text",
-        "position": {
-          "x": 16,
-          "y": 285
-        },
-        "width": 130,
-        "height": 4,
-        "content": "",
-        "fontName": "SourceSans3",
-        "fontSize": 7,
-        "fontColor": "#6B7280",
-        "backgroundColor": "",
-        "verticalAlignment": "top",
-        "alignment": "left",
-        "lineHeight": 1.25,
-        "readOnly": false,
-        "required": false,
-        "dynamicFontSize": {
-          "min": 6,
-          "max": 7,
-          "fit": "vertical"
-        }
-      },
-      {
-        "name": "footer_page_0090",
-        "type": "text",
-        "position": {
-          "x": 148,
-          "y": 285
-        },
-        "width": 46,
-        "height": 4,
-        "content": "",
-        "fontName": "SourceSans3",
-        "fontSize": 7,
-        "fontColor": "#6B7280",
-        "backgroundColor": "",
-        "verticalAlignment": "top",
-        "alignment": "right",
-        "lineHeight": 1.25,
-        "readOnly": false,
-        "required": false,
-        "dynamicFontSize": {
-          "min": 6,
-          "max": 7,
-          "fit": "vertical"
-        }
-      }
-    ],
-    [
-      {
-        "name": "continuation_name_0054",
-        "type": "text",
-        "position": {
-          "x": 16,
-          "y": 12
-        },
-        "width": 120,
-        "height": 4.4,
-        "content": "",
-        "fontName": "SourceSans3Semibold",
-        "fontSize": 8.2,
-        "fontColor": "#1E3A8A",
-        "backgroundColor": "",
-        "verticalAlignment": "top",
-        "alignment": "left",
-        "lineHeight": 1.25,
-        "readOnly": false,
-        "required": false,
-        "dynamicFontSize": {
-          "min": 6.199999999999999,
-          "max": 8.2,
-          "fit": "vertical"
-        }
-      },
-      {
-        "name": "continuation_label_0055",
-        "type": "text",
-        "position": {
-          "x": 110,
-          "y": 12
-        },
-        "width": 84,
-        "height": 4.4,
-        "content": "",
-        "fontName": "SourceSans3",
-        "fontSize": 7.4,
-        "fontColor": "#6B7280",
-        "backgroundColor": "",
-        "verticalAlignment": "top",
-        "alignment": "right",
-        "lineHeight": 1.25,
-        "readOnly": false,
-        "required": false,
-        "dynamicFontSize": {
-          "min": 6,
-          "max": 7.4,
-          "fit": "vertical"
-        }
-      },
-      {
-        "name": "continuation_rule_0056",
-        "type": "line",
-        "position": {
-          "x": 16,
-          "y": 18
-        },
-        "width": 178,
-        "height": 0.3,
-        "color": "#E5E7EB",
-        "readOnly": true
-      },
-      {
-        "name": "table_shade_0057",
-        "type": "rectangle",
-        "position": {
-          "x": 16,
-          "y": 26
-        },
-        "width": 178,
-        "height": 8.1,
-        "color": "#F3F6FA",
-        "borderColor": "#F3F6FA",
-        "borderWidth": 0,
-        "readOnly": true
-      },
-      {
-        "name": "table_key_0058",
-        "type": "text",
-        "position": {
-          "x": 19,
-          "y": 27.7
-        },
-        "width": 52,
-        "height": 4.7,
-        "content": "",
-        "fontName": "SourceSans3Semibold",
-        "fontSize": 8.8,
-        "fontColor": "#1E3A8A",
-        "backgroundColor": "",
-        "verticalAlignment": "top",
-        "alignment": "left",
-        "lineHeight": 1.25,
-        "readOnly": false,
-        "required": false,
-        "dynamicFontSize": {
-          "min": 6.800000000000001,
-          "max": 8.8,
-          "fit": "vertical"
-        }
-      },
-      {
-        "name": "table_value_0059",
-        "type": "text",
-        "position": {
-          "x": 73,
-          "y": 27.7
-        },
-        "width": 118,
-        "height": 4.7,
-        "content": "",
-        "fontName": "SourceSans3",
-        "fontSize": 9.3,
-        "fontColor": "#1F2937",
-        "backgroundColor": "",
-        "verticalAlignment": "top",
-        "alignment": "left",
-        "lineHeight": 1.25,
-        "readOnly": false,
-        "required": false,
-        "dynamicFontSize": {
-          "min": 7.300000000000001,
-          "max": 9.3,
-          "fit": "vertical"
-        }
-      },
-      {
-        "name": "table_shade_0060",
-        "type": "rectangle",
-        "position": {
-          "x": 16,
-          "y": 35.6
-        },
-        "width": 178,
-        "height": 8.1,
-        "color": "#F3F6FA",
-        "borderColor": "#F3F6FA",
-        "borderWidth": 0,
-        "readOnly": true
-      },
-      {
-        "name": "table_key_0061",
-        "type": "text",
-        "position": {
-          "x": 19,
-          "y": 37.3
-        },
-        "width": 52,
-        "height": 4.7,
-        "content": "",
-        "fontName": "SourceSans3Semibold",
-        "fontSize": 8.8,
-        "fontColor": "#1E3A8A",
-        "backgroundColor": "",
-        "verticalAlignment": "top",
-        "alignment": "left",
-        "lineHeight": 1.25,
-        "readOnly": false,
-        "required": false,
-        "dynamicFontSize": {
-          "min": 6.800000000000001,
-          "max": 8.8,
-          "fit": "vertical"
-        }
-      },
-      {
-        "name": "table_value_0062",
-        "type": "text",
-        "position": {
-          "x": 73,
-          "y": 37.3
-        },
-        "width": 118,
-        "height": 4.7,
-        "content": "",
-        "fontName": "SourceSans3",
-        "fontSize": 9.3,
-        "fontColor": "#1F2937",
-        "backgroundColor": "",
-        "verticalAlignment": "top",
-        "alignment": "left",
-        "lineHeight": 1.25,
-        "readOnly": false,
-        "required": false,
-        "dynamicFontSize": {
-          "min": 7.300000000000001,
-          "max": 9.3,
-          "fit": "vertical"
-        }
-      },
-      {
-        "name": "table_shade_0063",
-        "type": "rectangle",
-        "position": {
-          "x": 16,
-          "y": 45.2
-        },
-        "width": 178,
-        "height": 8.1,
-        "color": "#F3F6FA",
-        "borderColor": "#F3F6FA",
-        "borderWidth": 0,
-        "readOnly": true
-      },
-      {
-        "name": "table_key_0064",
-        "type": "text",
-        "position": {
-          "x": 19,
-          "y": 46.9
-        },
-        "width": 52,
-        "height": 4.7,
-        "content": "",
-        "fontName": "SourceSans3Semibold",
-        "fontSize": 8.8,
-        "fontColor": "#1E3A8A",
-        "backgroundColor": "",
-        "verticalAlignment": "top",
-        "alignment": "left",
-        "lineHeight": 1.25,
-        "readOnly": false,
-        "required": false,
-        "dynamicFontSize": {
-          "min": 6.800000000000001,
-          "max": 8.8,
-          "fit": "vertical"
-        }
-      },
-      {
-        "name": "table_value_0065",
-        "type": "text",
-        "position": {
-          "x": 73,
-          "y": 46.9
-        },
-        "width": 118,
-        "height": 4.7,
-        "content": "",
-        "fontName": "SourceSans3",
-        "fontSize": 9.3,
-        "fontColor": "#1F2937",
-        "backgroundColor": "",
-        "verticalAlignment": "top",
-        "alignment": "left",
-        "lineHeight": 1.25,
-        "readOnly": false,
-        "required": false,
-        "dynamicFontSize": {
-          "min": 7.300000000000001,
-          "max": 9.3,
-          "fit": "vertical"
-        }
-      },
-      {
-        "name": "section_heading_0066",
-        "type": "text",
-        "position": {
-          "x": 16,
-          "y": 57.8
-        },
-        "width": 178,
-        "height": 5.2,
-        "content": "",
-        "fontName": "SourceSans3Semibold",
-        "fontSize": 10.2,
-        "fontColor": "#1E3A8A",
-        "backgroundColor": "",
-        "verticalAlignment": "top",
-        "alignment": "left",
-        "lineHeight": 1.25,
-        "readOnly": false,
-        "required": false,
-        "dynamicFontSize": {
-          "min": 8.2,
-          "max": 10.2,
-          "fit": "vertical"
-        }
-      },
-      {
-        "name": "section_rule_0067",
-        "type": "line",
-        "position": {
-          "x": 16,
-          "y": 64
-        },
-        "width": 26,
-        "height": 0.3,
-        "color": "#BFDBFE",
-        "readOnly": true
-      },
-      {
-        "name": "bullet_0068",
-        "type": "text",
-        "position": {
-          "x": 16,
-          "y": 66.4
+          "y": 253.1
         },
         "width": 4,
         "height": 4.9,
-        "content": "",
+        "content": "•",
         "fontName": "SourceSans3",
         "fontSize": 9.8,
         "fontColor": "#1E3A8A",
@@ -1631,15 +1175,15 @@
         }
       },
       {
-        "name": "bullet_text_0069",
+        "name": "bullet_text_0050",
         "type": "text",
         "position": {
           "x": 20.5,
-          "y": 66.4
+          "y": 253.1
         },
         "width": 173.5,
         "height": 4.9,
-        "content": "",
+        "content": "Two review sessions with your team and a final handover walkthrough",
         "fontName": "SourceSans3",
         "fontSize": 9.7,
         "fontColor": "#1F2937",
@@ -1656,426 +1200,52 @@
         }
       },
       {
-        "name": "bullet_text_0070",
-        "type": "text",
-        "position": {
-          "x": 20.5,
-          "y": 71.3
-        },
-        "width": 173.5,
-        "height": 4.9,
-        "content": "",
-        "fontName": "SourceSans3",
-        "fontSize": 9.7,
-        "fontColor": "#1F2937",
-        "backgroundColor": "",
-        "verticalAlignment": "top",
-        "alignment": "left",
-        "lineHeight": 1.3,
-        "readOnly": false,
-        "required": false,
-        "dynamicFontSize": {
-          "min": 7.699999999999999,
-          "max": 9.7,
-          "fit": "vertical"
-        }
-      },
-      {
-        "name": "bullet_0071",
+        "name": "paragraph_0051",
         "type": "text",
         "position": {
           "x": 16,
-          "y": 77.4
-        },
-        "width": 4,
-        "height": 4.9,
-        "content": "",
-        "fontName": "SourceSans3",
-        "fontSize": 9.8,
-        "fontColor": "#1E3A8A",
-        "backgroundColor": "",
-        "verticalAlignment": "top",
-        "alignment": "left",
-        "lineHeight": 1.25,
-        "readOnly": false,
-        "required": false,
-        "dynamicFontSize": {
-          "min": 7.800000000000001,
-          "max": 9.8,
-          "fit": "vertical"
-        }
-      },
-      {
-        "name": "bullet_text_0072",
-        "type": "text",
-        "position": {
-          "x": 20.5,
-          "y": 77.4
-        },
-        "width": 173.5,
-        "height": 4.9,
-        "content": "",
-        "fontName": "SourceSans3",
-        "fontSize": 9.7,
-        "fontColor": "#1F2937",
-        "backgroundColor": "",
-        "verticalAlignment": "top",
-        "alignment": "left",
-        "lineHeight": 1.3,
-        "readOnly": false,
-        "required": false,
-        "dynamicFontSize": {
-          "min": 7.699999999999999,
-          "max": 9.7,
-          "fit": "vertical"
-        }
-      },
-      {
-        "name": "bullet_text_0073",
-        "type": "text",
-        "position": {
-          "x": 20.5,
-          "y": 82.3
-        },
-        "width": 173.5,
-        "height": 4.9,
-        "content": "",
-        "fontName": "SourceSans3",
-        "fontSize": 9.7,
-        "fontColor": "#1F2937",
-        "backgroundColor": "",
-        "verticalAlignment": "top",
-        "alignment": "left",
-        "lineHeight": 1.3,
-        "readOnly": false,
-        "required": false,
-        "dynamicFontSize": {
-          "min": 7.699999999999999,
-          "max": 9.7,
-          "fit": "vertical"
-        }
-      },
-      {
-        "name": "bullet_0074",
-        "type": "text",
-        "position": {
-          "x": 16,
-          "y": 88.4
-        },
-        "width": 4,
-        "height": 4.9,
-        "content": "",
-        "fontName": "SourceSans3",
-        "fontSize": 9.8,
-        "fontColor": "#1E3A8A",
-        "backgroundColor": "",
-        "verticalAlignment": "top",
-        "alignment": "left",
-        "lineHeight": 1.25,
-        "readOnly": false,
-        "required": false,
-        "dynamicFontSize": {
-          "min": 7.800000000000001,
-          "max": 9.8,
-          "fit": "vertical"
-        }
-      },
-      {
-        "name": "bullet_text_0075",
-        "type": "text",
-        "position": {
-          "x": 20.5,
-          "y": 88.4
-        },
-        "width": 173.5,
-        "height": 4.9,
-        "content": "",
-        "fontName": "SourceSans3",
-        "fontSize": 9.7,
-        "fontColor": "#1F2937",
-        "backgroundColor": "",
-        "verticalAlignment": "top",
-        "alignment": "left",
-        "lineHeight": 1.3,
-        "readOnly": false,
-        "required": false,
-        "dynamicFontSize": {
-          "min": 7.699999999999999,
-          "max": 9.7,
-          "fit": "vertical"
-        }
-      },
-      {
-        "name": "bullet_text_0076",
-        "type": "text",
-        "position": {
-          "x": 20.5,
-          "y": 93.3
-        },
-        "width": 173.5,
-        "height": 4.9,
-        "content": "",
-        "fontName": "SourceSans3",
-        "fontSize": 9.7,
-        "fontColor": "#1F2937",
-        "backgroundColor": "",
-        "verticalAlignment": "top",
-        "alignment": "left",
-        "lineHeight": 1.3,
-        "readOnly": false,
-        "required": false,
-        "dynamicFontSize": {
-          "min": 7.699999999999999,
-          "max": 9.7,
-          "fit": "vertical"
-        }
-      },
-      {
-        "name": "section_heading_0077",
-        "type": "text",
-        "position": {
-          "x": 16,
-          "y": 103.8
+          "y": 260.6
         },
         "width": 178,
-        "height": 5.2,
-        "content": "",
-        "fontName": "SourceSans3Semibold",
-        "fontSize": 10.2,
-        "fontColor": "#1E3A8A",
-        "backgroundColor": "",
-        "verticalAlignment": "top",
-        "alignment": "left",
-        "lineHeight": 1.25,
-        "readOnly": false,
-        "required": false,
-        "dynamicFontSize": {
-          "min": 8.2,
-          "max": 10.2,
-          "fit": "vertical"
-        }
-      },
-      {
-        "name": "section_rule_0078",
-        "type": "line",
-        "position": {
-          "x": 16,
-          "y": 110
-        },
-        "width": 26,
-        "height": 0.3,
-        "color": "#BFDBFE",
-        "readOnly": true
-      },
-      {
-        "name": "step_title_0079",
-        "type": "text",
-        "position": {
-          "x": 16,
-          "y": 112.4
-        },
-        "width": 170,
-        "height": 4.6,
-        "content": "",
-        "fontName": "SourceSans3Semibold",
-        "fontSize": 9.6,
-        "fontColor": "#172554",
-        "backgroundColor": "",
-        "verticalAlignment": "top",
-        "alignment": "left",
-        "lineHeight": 1.25,
-        "readOnly": false,
-        "required": false,
-        "dynamicFontSize": {
-          "min": 7.6,
-          "max": 9.6,
-          "fit": "vertical"
-        }
-      },
-      {
-        "name": "paragraph_0080",
-        "type": "text",
-        "position": {
-          "x": 22,
-          "y": 117.4
-        },
-        "width": 172,
         "height": 4.8,
-        "content": "",
+        "content": "Not included: new helpdesk modules, changes to the CRM schema, or any automation that closes a ticket without a",
         "fontName": "SourceSans3",
-        "fontSize": 9.6,
-        "fontColor": "#1F2937",
-        "backgroundColor": "",
-        "verticalAlignment": "top",
-        "alignment": "left",
-        "lineHeight": 1.3,
-        "readOnly": false,
-        "required": false,
-        "dynamicFontSize": {
-          "min": 7.6,
-          "max": 9.6,
-          "fit": "vertical"
-        }
-      },
-      {
-        "name": "step_title_0081",
-        "type": "text",
-        "position": {
-          "x": 16,
-          "y": 124
-        },
-        "width": 170,
-        "height": 4.6,
-        "content": "",
-        "fontName": "SourceSans3Semibold",
-        "fontSize": 9.6,
-        "fontColor": "#172554",
-        "backgroundColor": "",
-        "verticalAlignment": "top",
-        "alignment": "left",
-        "lineHeight": 1.25,
-        "readOnly": false,
-        "required": false,
-        "dynamicFontSize": {
-          "min": 7.6,
-          "max": 9.6,
-          "fit": "vertical"
-        }
-      },
-      {
-        "name": "paragraph_0082",
-        "type": "text",
-        "position": {
-          "x": 22,
-          "y": 129
-        },
-        "width": 172,
-        "height": 4.8,
-        "content": "",
-        "fontName": "SourceSans3",
-        "fontSize": 9.6,
-        "fontColor": "#1F2937",
-        "backgroundColor": "",
-        "verticalAlignment": "top",
-        "alignment": "left",
-        "lineHeight": 1.3,
-        "readOnly": false,
-        "required": false,
-        "dynamicFontSize": {
-          "min": 7.6,
-          "max": 9.6,
-          "fit": "vertical"
-        }
-      },
-      {
-        "name": "step_title_0083",
-        "type": "text",
-        "position": {
-          "x": 16,
-          "y": 135.6
-        },
-        "width": 170,
-        "height": 4.6,
-        "content": "",
-        "fontName": "SourceSans3Semibold",
-        "fontSize": 9.6,
-        "fontColor": "#172554",
-        "backgroundColor": "",
-        "verticalAlignment": "top",
-        "alignment": "left",
-        "lineHeight": 1.25,
-        "readOnly": false,
-        "required": false,
-        "dynamicFontSize": {
-          "min": 7.6,
-          "max": 9.6,
-          "fit": "vertical"
-        }
-      },
-      {
-        "name": "paragraph_0084",
-        "type": "text",
-        "position": {
-          "x": 22,
-          "y": 140.6
-        },
-        "width": 172,
-        "height": 4.8,
-        "content": "",
-        "fontName": "SourceSans3",
-        "fontSize": 9.6,
-        "fontColor": "#1F2937",
-        "backgroundColor": "",
-        "verticalAlignment": "top",
-        "alignment": "left",
-        "lineHeight": 1.3,
-        "readOnly": false,
-        "required": false,
-        "dynamicFontSize": {
-          "min": 7.6,
-          "max": 9.6,
-          "fit": "vertical"
-        }
-      },
-      {
-        "name": "divider_0085",
-        "type": "line",
-        "position": {
-          "x": 16,
-          "y": 150.2
-        },
-        "width": 178,
-        "height": 0.3,
-        "color": "#E5E7EB",
-        "readOnly": true
-      },
-      {
-        "name": "closing_0086",
-        "type": "text",
-        "position": {
-          "x": 16,
-          "y": 151.2
-        },
-        "width": 178,
-        "height": 4.6,
-        "content": "",
-        "fontName": "SourceSans3",
-        "fontSize": 9,
+        "fontSize": 9.2,
         "fontColor": "#6B7280",
         "backgroundColor": "",
         "verticalAlignment": "top",
         "alignment": "left",
-        "lineHeight": 1.25,
+        "lineHeight": 1.3,
         "readOnly": false,
         "required": false,
         "dynamicFontSize": {
-          "min": 7,
-          "max": 9,
+          "min": 7.199999999999999,
+          "max": 9.2,
           "fit": "vertical"
         }
       },
       {
-        "name": "closing_0087",
+        "name": "paragraph_0052",
         "type": "text",
         "position": {
           "x": 16,
-          "y": 155.8
+          "y": 265.4
         },
         "width": 178,
-        "height": 4.6,
-        "content": "",
+        "height": 4.8,
+        "content": "person reviewing it.",
         "fontName": "SourceSans3",
-        "fontSize": 9,
+        "fontSize": 9.2,
         "fontColor": "#6B7280",
         "backgroundColor": "",
         "verticalAlignment": "top",
         "alignment": "left",
-        "lineHeight": 1.25,
+        "lineHeight": 1.3,
         "readOnly": false,
         "required": false,
         "dynamicFontSize": {
-          "min": 7,
-          "max": 9,
+          "min": 7.199999999999999,
+          "max": 9.2,
           "fit": "vertical"
         }
       },
@@ -2100,7 +1270,7 @@
         },
         "width": 130,
         "height": 4,
-        "content": "",
+        "content": "Luan Le  ·  Senior Software Engineer  ·  luan@example.com",
         "fontName": "SourceSans3",
         "fontSize": 7,
         "fontColor": "#6B7280",
@@ -2125,7 +1295,912 @@
         },
         "width": 46,
         "height": 4,
-        "content": "",
+        "content": "Page 1 of 2",
+        "fontName": "SourceSans3",
+        "fontSize": 7,
+        "fontColor": "#6B7280",
+        "backgroundColor": "",
+        "verticalAlignment": "top",
+        "alignment": "right",
+        "lineHeight": 1.25,
+        "readOnly": false,
+        "required": false,
+        "dynamicFontSize": {
+          "min": 6,
+          "max": 7,
+          "fit": "vertical"
+        }
+      }
+    ],
+    [
+      {
+        "name": "continuation_name_0053",
+        "type": "text",
+        "position": {
+          "x": 16,
+          "y": 12
+        },
+        "width": 120,
+        "height": 4.4,
+        "content": "Luan Le",
+        "fontName": "SourceSans3Semibold",
+        "fontSize": 8.2,
+        "fontColor": "#1E3A8A",
+        "backgroundColor": "",
+        "verticalAlignment": "top",
+        "alignment": "left",
+        "lineHeight": 1.25,
+        "readOnly": false,
+        "required": false,
+        "dynamicFontSize": {
+          "min": 6.199999999999999,
+          "max": 8.2,
+          "fit": "vertical"
+        }
+      },
+      {
+        "name": "continuation_label_0054",
+        "type": "text",
+        "position": {
+          "x": 110,
+          "y": 12
+        },
+        "width": 84,
+        "height": 4.4,
+        "content": "PROPOSAL · CONTINUED",
+        "fontName": "SourceSans3",
+        "fontSize": 7.4,
+        "fontColor": "#6B7280",
+        "backgroundColor": "",
+        "verticalAlignment": "top",
+        "alignment": "right",
+        "lineHeight": 1.25,
+        "readOnly": false,
+        "required": false,
+        "dynamicFontSize": {
+          "min": 6,
+          "max": 7.4,
+          "fit": "vertical"
+        }
+      },
+      {
+        "name": "continuation_rule_0055",
+        "type": "line",
+        "position": {
+          "x": 16,
+          "y": 18
+        },
+        "width": 178,
+        "height": 0.3,
+        "color": "#E5E7EB",
+        "readOnly": true
+      },
+      {
+        "name": "section_heading_0056",
+        "type": "text",
+        "position": {
+          "x": 16,
+          "y": 26
+        },
+        "width": 178,
+        "height": 5.2,
+        "content": "TIMELINE AND INVESTMENT",
+        "fontName": "SourceSans3Semibold",
+        "fontSize": 10.2,
+        "fontColor": "#1E3A8A",
+        "backgroundColor": "",
+        "verticalAlignment": "top",
+        "alignment": "left",
+        "lineHeight": 1.25,
+        "readOnly": false,
+        "required": false,
+        "dynamicFontSize": {
+          "min": 8.2,
+          "max": 10.2,
+          "fit": "vertical"
+        }
+      },
+      {
+        "name": "section_rule_0057",
+        "type": "line",
+        "position": {
+          "x": 16,
+          "y": 32.2
+        },
+        "width": 26,
+        "height": 0.3,
+        "color": "#BFDBFE",
+        "readOnly": true
+      },
+      {
+        "name": "table_shade_0058",
+        "type": "rectangle",
+        "position": {
+          "x": 16,
+          "y": 34.6
+        },
+        "width": 178,
+        "height": 8.1,
+        "color": "#F3F6FA",
+        "borderColor": "#F3F6FA",
+        "borderWidth": 0,
+        "readOnly": true
+      },
+      {
+        "name": "table_key_0059",
+        "type": "text",
+        "position": {
+          "x": 19,
+          "y": 36.3
+        },
+        "width": 52,
+        "height": 4.7,
+        "content": "Working basis",
+        "fontName": "SourceSans3Semibold",
+        "fontSize": 8.8,
+        "fontColor": "#1E3A8A",
+        "backgroundColor": "",
+        "verticalAlignment": "top",
+        "alignment": "left",
+        "lineHeight": 1.25,
+        "readOnly": false,
+        "required": false,
+        "dynamicFontSize": {
+          "min": 6.800000000000001,
+          "max": 8.8,
+          "fit": "vertical"
+        }
+      },
+      {
+        "name": "table_value_0060",
+        "type": "text",
+        "position": {
+          "x": 73,
+          "y": 36.3
+        },
+        "width": 118,
+        "height": 4.7,
+        "content": "Fixed milestones with written acceptance criteria",
+        "fontName": "SourceSans3",
+        "fontSize": 9.3,
+        "fontColor": "#1F2937",
+        "backgroundColor": "",
+        "verticalAlignment": "top",
+        "alignment": "left",
+        "lineHeight": 1.25,
+        "readOnly": false,
+        "required": false,
+        "dynamicFontSize": {
+          "min": 7.300000000000001,
+          "max": 9.3,
+          "fit": "vertical"
+        }
+      },
+      {
+        "name": "table_shade_0061",
+        "type": "rectangle",
+        "position": {
+          "x": 16,
+          "y": 44.2
+        },
+        "width": 178,
+        "height": 8.1,
+        "color": "#F3F6FA",
+        "borderColor": "#F3F6FA",
+        "borderWidth": 0,
+        "readOnly": true
+      },
+      {
+        "name": "table_key_0062",
+        "type": "text",
+        "position": {
+          "x": 19,
+          "y": 45.9
+        },
+        "width": 52,
+        "height": 4.7,
+        "content": "First milestone",
+        "fontName": "SourceSans3Semibold",
+        "fontSize": 8.8,
+        "fontColor": "#1E3A8A",
+        "backgroundColor": "",
+        "verticalAlignment": "top",
+        "alignment": "left",
+        "lineHeight": 1.25,
+        "readOnly": false,
+        "required": false,
+        "dynamicFontSize": {
+          "min": 6.800000000000001,
+          "max": 8.8,
+          "fit": "vertical"
+        }
+      },
+      {
+        "name": "table_value_0063",
+        "type": "text",
+        "position": {
+          "x": 73,
+          "y": 45.9
+        },
+        "width": 118,
+        "height": 4.7,
+        "content": "Category list and integration map at the end of week one",
+        "fontName": "SourceSans3",
+        "fontSize": 9.3,
+        "fontColor": "#1F2937",
+        "backgroundColor": "",
+        "verticalAlignment": "top",
+        "alignment": "left",
+        "lineHeight": 1.25,
+        "readOnly": false,
+        "required": false,
+        "dynamicFontSize": {
+          "min": 7.300000000000001,
+          "max": 9.3,
+          "fit": "vertical"
+        }
+      },
+      {
+        "name": "table_shade_0064",
+        "type": "rectangle",
+        "position": {
+          "x": 16,
+          "y": 53.8
+        },
+        "width": 178,
+        "height": 8.1,
+        "color": "#F3F6FA",
+        "borderColor": "#F3F6FA",
+        "borderWidth": 0,
+        "readOnly": true
+      },
+      {
+        "name": "table_key_0065",
+        "type": "text",
+        "position": {
+          "x": 19,
+          "y": 55.5
+        },
+        "width": 52,
+        "height": 4.7,
+        "content": "Indicative investment",
+        "fontName": "SourceSans3Semibold",
+        "fontSize": 8.8,
+        "fontColor": "#1E3A8A",
+        "backgroundColor": "",
+        "verticalAlignment": "top",
+        "alignment": "left",
+        "lineHeight": 1.25,
+        "readOnly": false,
+        "required": false,
+        "dynamicFontSize": {
+          "min": 6.800000000000001,
+          "max": 8.8,
+          "fit": "vertical"
+        }
+      },
+      {
+        "name": "table_value_0066",
+        "type": "text",
+        "position": {
+          "x": 73,
+          "y": 55.5
+        },
+        "width": 118,
+        "height": 4.7,
+        "content": "USD 4,800 to 6,200, confirmed after a short scoping call",
+        "fontName": "SourceSans3",
+        "fontSize": 9.3,
+        "fontColor": "#1F2937",
+        "backgroundColor": "",
+        "verticalAlignment": "top",
+        "alignment": "left",
+        "lineHeight": 1.25,
+        "readOnly": false,
+        "required": false,
+        "dynamicFontSize": {
+          "min": 7.300000000000001,
+          "max": 9.3,
+          "fit": "vertical"
+        }
+      },
+      {
+        "name": "table_shade_0067",
+        "type": "rectangle",
+        "position": {
+          "x": 16,
+          "y": 63.4
+        },
+        "width": 178,
+        "height": 8.1,
+        "color": "#F3F6FA",
+        "borderColor": "#F3F6FA",
+        "borderWidth": 0,
+        "readOnly": true
+      },
+      {
+        "name": "table_key_0068",
+        "type": "text",
+        "position": {
+          "x": 19,
+          "y": 65.1
+        },
+        "width": 52,
+        "height": 4.7,
+        "content": "What I need from you",
+        "fontName": "SourceSans3Semibold",
+        "fontSize": 8.8,
+        "fontColor": "#1E3A8A",
+        "backgroundColor": "",
+        "verticalAlignment": "top",
+        "alignment": "left",
+        "lineHeight": 1.25,
+        "readOnly": false,
+        "required": false,
+        "dynamicFontSize": {
+          "min": 6.800000000000001,
+          "max": 8.8,
+          "fit": "vertical"
+        }
+      },
+      {
+        "name": "table_value_0069",
+        "type": "text",
+        "position": {
+          "x": 73,
+          "y": 65.1
+        },
+        "width": 118,
+        "height": 4.7,
+        "content": "Ticket samples, a CRM sandbox and one support lead for reviews",
+        "fontName": "SourceSans3",
+        "fontSize": 9.3,
+        "fontColor": "#1F2937",
+        "backgroundColor": "",
+        "verticalAlignment": "top",
+        "alignment": "left",
+        "lineHeight": 1.25,
+        "readOnly": false,
+        "required": false,
+        "dynamicFontSize": {
+          "min": 7.300000000000001,
+          "max": 9.3,
+          "fit": "vertical"
+        }
+      },
+      {
+        "name": "section_heading_0070",
+        "type": "text",
+        "position": {
+          "x": 16,
+          "y": 76
+        },
+        "width": 178,
+        "height": 5.2,
+        "content": "ANSWERS TO YOUR QUESTIONS",
+        "fontName": "SourceSans3Semibold",
+        "fontSize": 10.2,
+        "fontColor": "#1E3A8A",
+        "backgroundColor": "",
+        "verticalAlignment": "top",
+        "alignment": "left",
+        "lineHeight": 1.25,
+        "readOnly": false,
+        "required": false,
+        "dynamicFontSize": {
+          "min": 8.2,
+          "max": 10.2,
+          "fit": "vertical"
+        }
+      },
+      {
+        "name": "section_rule_0071",
+        "type": "line",
+        "position": {
+          "x": 16,
+          "y": 82.2
+        },
+        "width": 26,
+        "height": 0.3,
+        "color": "#BFDBFE",
+        "readOnly": true
+      },
+      {
+        "name": "bullet_0072",
+        "type": "text",
+        "position": {
+          "x": 16,
+          "y": 84.6
+        },
+        "width": 4,
+        "height": 4.9,
+        "content": "•",
+        "fontName": "SourceSans3",
+        "fontSize": 9.8,
+        "fontColor": "#1E3A8A",
+        "backgroundColor": "",
+        "verticalAlignment": "top",
+        "alignment": "left",
+        "lineHeight": 1.25,
+        "readOnly": false,
+        "required": false,
+        "dynamicFontSize": {
+          "min": 7.800000000000001,
+          "max": 9.8,
+          "fit": "vertical"
+        }
+      },
+      {
+        "name": "bullet_text_0073",
+        "type": "text",
+        "position": {
+          "x": 20.5,
+          "y": 84.6
+        },
+        "width": 173.5,
+        "height": 4.9,
+        "content": "Can you connect to our CRM and helpdesk? Yes. Tell me the platforms and versions and I will check",
+        "fontName": "SourceSans3",
+        "fontSize": 9.7,
+        "fontColor": "#1F2937",
+        "backgroundColor": "",
+        "verticalAlignment": "top",
+        "alignment": "left",
+        "lineHeight": 1.3,
+        "readOnly": false,
+        "required": false,
+        "dynamicFontSize": {
+          "min": 7.699999999999999,
+          "max": 9.7,
+          "fit": "vertical"
+        }
+      },
+      {
+        "name": "bullet_text_0074",
+        "type": "text",
+        "position": {
+          "x": 20.5,
+          "y": 89.5
+        },
+        "width": 173.5,
+        "height": 4.9,
+        "content": "their APIs before the first milestone.",
+        "fontName": "SourceSans3",
+        "fontSize": 9.7,
+        "fontColor": "#1F2937",
+        "backgroundColor": "",
+        "verticalAlignment": "top",
+        "alignment": "left",
+        "lineHeight": 1.3,
+        "readOnly": false,
+        "required": false,
+        "dynamicFontSize": {
+          "min": 7.699999999999999,
+          "max": 9.7,
+          "fit": "vertical"
+        }
+      },
+      {
+        "name": "bullet_0075",
+        "type": "text",
+        "position": {
+          "x": 16,
+          "y": 95.6
+        },
+        "width": 4,
+        "height": 4.9,
+        "content": "•",
+        "fontName": "SourceSans3",
+        "fontSize": 9.8,
+        "fontColor": "#1E3A8A",
+        "backgroundColor": "",
+        "verticalAlignment": "top",
+        "alignment": "left",
+        "lineHeight": 1.25,
+        "readOnly": false,
+        "required": false,
+        "dynamicFontSize": {
+          "min": 7.800000000000001,
+          "max": 9.8,
+          "fit": "vertical"
+        }
+      },
+      {
+        "name": "bullet_text_0076",
+        "type": "text",
+        "position": {
+          "x": 20.5,
+          "y": 95.6
+        },
+        "width": 173.5,
+        "height": 4.9,
+        "content": "Can customer data stay private? Yes. The pilot can use a redacted payload or a local classifier, and",
+        "fontName": "SourceSans3",
+        "fontSize": 9.7,
+        "fontColor": "#1F2937",
+        "backgroundColor": "",
+        "verticalAlignment": "top",
+        "alignment": "left",
+        "lineHeight": 1.3,
+        "readOnly": false,
+        "required": false,
+        "dynamicFontSize": {
+          "min": 7.699999999999999,
+          "max": 9.7,
+          "fit": "vertical"
+        }
+      },
+      {
+        "name": "bullet_text_0077",
+        "type": "text",
+        "position": {
+          "x": 20.5,
+          "y": 100.5
+        },
+        "width": 173.5,
+        "height": 4.9,
+        "content": "the data policy is agreed before any live traffic.",
+        "fontName": "SourceSans3",
+        "fontSize": 9.7,
+        "fontColor": "#1F2937",
+        "backgroundColor": "",
+        "verticalAlignment": "top",
+        "alignment": "left",
+        "lineHeight": 1.3,
+        "readOnly": false,
+        "required": false,
+        "dynamicFontSize": {
+          "min": 7.699999999999999,
+          "max": 9.7,
+          "fit": "vertical"
+        }
+      },
+      {
+        "name": "bullet_0078",
+        "type": "text",
+        "position": {
+          "x": 16,
+          "y": 106.6
+        },
+        "width": 4,
+        "height": 4.9,
+        "content": "•",
+        "fontName": "SourceSans3",
+        "fontSize": 9.8,
+        "fontColor": "#1E3A8A",
+        "backgroundColor": "",
+        "verticalAlignment": "top",
+        "alignment": "left",
+        "lineHeight": 1.25,
+        "readOnly": false,
+        "required": false,
+        "dynamicFontSize": {
+          "min": 7.800000000000001,
+          "max": 9.8,
+          "fit": "vertical"
+        }
+      },
+      {
+        "name": "bullet_text_0079",
+        "type": "text",
+        "position": {
+          "x": 20.5,
+          "y": 106.6
+        },
+        "width": 173.5,
+        "height": 4.9,
+        "content": "What accuracy do you target? At least 90% agreement with your team on the top five categories, with",
+        "fontName": "SourceSans3",
+        "fontSize": 9.7,
+        "fontColor": "#1F2937",
+        "backgroundColor": "",
+        "verticalAlignment": "top",
+        "alignment": "left",
+        "lineHeight": 1.3,
+        "readOnly": false,
+        "required": false,
+        "dynamicFontSize": {
+          "min": 7.699999999999999,
+          "max": 9.7,
+          "fit": "vertical"
+        }
+      },
+      {
+        "name": "bullet_text_0080",
+        "type": "text",
+        "position": {
+          "x": 20.5,
+          "y": 111.5
+        },
+        "width": 173.5,
+        "height": 4.9,
+        "content": "every low-confidence ticket sent to a person.",
+        "fontName": "SourceSans3",
+        "fontSize": 9.7,
+        "fontColor": "#1F2937",
+        "backgroundColor": "",
+        "verticalAlignment": "top",
+        "alignment": "left",
+        "lineHeight": 1.3,
+        "readOnly": false,
+        "required": false,
+        "dynamicFontSize": {
+          "min": 7.699999999999999,
+          "max": 9.7,
+          "fit": "vertical"
+        }
+      },
+      {
+        "name": "section_heading_0081",
+        "type": "text",
+        "position": {
+          "x": 16,
+          "y": 122
+        },
+        "width": 178,
+        "height": 5.2,
+        "content": "NEXT STEPS",
+        "fontName": "SourceSans3Semibold",
+        "fontSize": 10.2,
+        "fontColor": "#1E3A8A",
+        "backgroundColor": "",
+        "verticalAlignment": "top",
+        "alignment": "left",
+        "lineHeight": 1.25,
+        "readOnly": false,
+        "required": false,
+        "dynamicFontSize": {
+          "min": 8.2,
+          "max": 10.2,
+          "fit": "vertical"
+        }
+      },
+      {
+        "name": "section_rule_0082",
+        "type": "line",
+        "position": {
+          "x": 16,
+          "y": 128.2
+        },
+        "width": 26,
+        "height": 0.3,
+        "color": "#BFDBFE",
+        "readOnly": true
+      },
+      {
+        "name": "step_title_0083",
+        "type": "text",
+        "position": {
+          "x": 16,
+          "y": 130.6
+        },
+        "width": 170,
+        "height": 4.6,
+        "content": "01  15-minute call",
+        "fontName": "SourceSans3Semibold",
+        "fontSize": 9.6,
+        "fontColor": "#172554",
+        "backgroundColor": "",
+        "verticalAlignment": "top",
+        "alignment": "left",
+        "lineHeight": 1.25,
+        "readOnly": false,
+        "required": false,
+        "dynamicFontSize": {
+          "min": 7.6,
+          "max": 9.6,
+          "fit": "vertical"
+        }
+      },
+      {
+        "name": "paragraph_0084",
+        "type": "text",
+        "position": {
+          "x": 22,
+          "y": 135.6
+        },
+        "width": 172,
+        "height": 4.8,
+        "content": "Confirm the queue, the CRM and the channel for the pilot.",
+        "fontName": "SourceSans3",
+        "fontSize": 9.6,
+        "fontColor": "#1F2937",
+        "backgroundColor": "",
+        "verticalAlignment": "top",
+        "alignment": "left",
+        "lineHeight": 1.3,
+        "readOnly": false,
+        "required": false,
+        "dynamicFontSize": {
+          "min": 7.6,
+          "max": 9.6,
+          "fit": "vertical"
+        }
+      },
+      {
+        "name": "step_title_0085",
+        "type": "text",
+        "position": {
+          "x": 16,
+          "y": 142.2
+        },
+        "width": 170,
+        "height": 4.6,
+        "content": "02  Scoping note",
+        "fontName": "SourceSans3Semibold",
+        "fontSize": 9.6,
+        "fontColor": "#172554",
+        "backgroundColor": "",
+        "verticalAlignment": "top",
+        "alignment": "left",
+        "lineHeight": 1.25,
+        "readOnly": false,
+        "required": false,
+        "dynamicFontSize": {
+          "min": 7.6,
+          "max": 9.6,
+          "fit": "vertical"
+        }
+      },
+      {
+        "name": "paragraph_0086",
+        "type": "text",
+        "position": {
+          "x": 22,
+          "y": 147.2
+        },
+        "width": 172,
+        "height": 4.8,
+        "content": "A one-page scope, milestone plan and fixed price within two working days.",
+        "fontName": "SourceSans3",
+        "fontSize": 9.6,
+        "fontColor": "#1F2937",
+        "backgroundColor": "",
+        "verticalAlignment": "top",
+        "alignment": "left",
+        "lineHeight": 1.3,
+        "readOnly": false,
+        "required": false,
+        "dynamicFontSize": {
+          "min": 7.6,
+          "max": 9.6,
+          "fit": "vertical"
+        }
+      },
+      {
+        "name": "step_title_0087",
+        "type": "text",
+        "position": {
+          "x": 16,
+          "y": 153.8
+        },
+        "width": 170,
+        "height": 4.6,
+        "content": "03  Kickoff",
+        "fontName": "SourceSans3Semibold",
+        "fontSize": 9.6,
+        "fontColor": "#172554",
+        "backgroundColor": "",
+        "verticalAlignment": "top",
+        "alignment": "left",
+        "lineHeight": 1.25,
+        "readOnly": false,
+        "required": false,
+        "dynamicFontSize": {
+          "min": 7.6,
+          "max": 9.6,
+          "fit": "vertical"
+        }
+      },
+      {
+        "name": "paragraph_0088",
+        "type": "text",
+        "position": {
+          "x": 22,
+          "y": 158.8
+        },
+        "width": 172,
+        "height": 4.8,
+        "content": "Start with ticket samples and the integration map once the scope is signed off.",
+        "fontName": "SourceSans3",
+        "fontSize": 9.6,
+        "fontColor": "#1F2937",
+        "backgroundColor": "",
+        "verticalAlignment": "top",
+        "alignment": "left",
+        "lineHeight": 1.3,
+        "readOnly": false,
+        "required": false,
+        "dynamicFontSize": {
+          "min": 7.6,
+          "max": 9.6,
+          "fit": "vertical"
+        }
+      },
+      {
+        "name": "divider_0089",
+        "type": "line",
+        "position": {
+          "x": 16,
+          "y": 168.4
+        },
+        "width": 178,
+        "height": 0.3,
+        "color": "#E5E7EB",
+        "readOnly": true
+      },
+      {
+        "name": "closing_0090",
+        "type": "text",
+        "position": {
+          "x": 16,
+          "y": 169.4
+        },
+        "width": 178,
+        "height": 4.6,
+        "content": "Thank you for reading. I am happy to walk through the plan or adjust the pilot scope on a short call.",
+        "fontName": "SourceSans3",
+        "fontSize": 9,
+        "fontColor": "#6B7280",
+        "backgroundColor": "",
+        "verticalAlignment": "top",
+        "alignment": "left",
+        "lineHeight": 1.25,
+        "readOnly": false,
+        "required": false,
+        "dynamicFontSize": {
+          "min": 7,
+          "max": 9,
+          "fit": "vertical"
+        }
+      },
+      {
+        "name": "footer_rule_0094",
+        "type": "line",
+        "position": {
+          "x": 16,
+          "y": 283
+        },
+        "width": 178,
+        "height": 0.3,
+        "color": "#E5E7EB",
+        "readOnly": true
+      },
+      {
+        "name": "footer_identity_0095",
+        "type": "text",
+        "position": {
+          "x": 16,
+          "y": 285
+        },
+        "width": 130,
+        "height": 4,
+        "content": "Luan Le  ·  Senior Software Engineer  ·  luan@example.com",
+        "fontName": "SourceSans3",
+        "fontSize": 7,
+        "fontColor": "#6B7280",
+        "backgroundColor": "",
+        "verticalAlignment": "top",
+        "alignment": "left",
+        "lineHeight": 1.25,
+        "readOnly": false,
+        "required": false,
+        "dynamicFontSize": {
+          "min": 6,
+          "max": 7,
+          "fit": "vertical"
+        }
+      },
+      {
+        "name": "footer_page_0096",
+        "type": "text",
+        "position": {
+          "x": 148,
+          "y": 285
+        },
+        "width": 46,
+        "height": 4,
+        "content": "Page 2 of 2",
         "fontName": "SourceSans3",
         "fontSize": 7,
         "fontColor": "#6B7280",

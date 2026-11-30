@@ -1,7 +1,7 @@
 {
   "document_title": "Support ticket routing with CRM sync",
-  "subtitle": "A short plan to classify tickets, route them safely and write clean records back to your CRM.",
-  "prepared_for": "Hiring team · Northstar Support",
+  "subtitle": "A phased plan to classify tickets, route them safely and write clean records back to your CRM.",
+  "prepared_for": "Hiring team at Northstar Support",
   "prepared_by": "Luan Le",
   "prepared_role": "Senior Software Engineer",
   "sender_email": "luan@example.com",
@@ -14,18 +14,19 @@
   "valid_until": "9 December 2026",
   "job_title": "Build an AI-Powered Customer Support Workflow with CRM Integration",
   "job_reference": "~01abc23def456789",
-  "rate": "USD 4,800–6,200, indicative",
+  "rate": "USD 4,800 to 6,200, indicative, confirmed after a short scoping call",
   "engagement": "Milestone-based",
   "sections": [
     {
-      "id": "understanding",
-      "title": "Project understanding",
+      "id": "summary",
+      "title": "Summary",
       "blocks": [
         {
           "type": "paragraph",
           "items": [
-            "Your agents read each ticket, pick a category and copy the details into the CRM by hand. This slows first response and makes routing inconsistent.",
-            "The goal is a workflow that suggests a category for each incoming request, sends it to the right team and writes a clean activity record to the CRM. Success means faster first response, fewer misrouted tickets and a measured accuracy baseline before automation acts on its own."
+            "Your agents read each ticket, pick a category and copy the details into the CRM by hand. That slows first response and leaves room for inconsistent routing.",
+            "I propose a workflow that suggests a category for every incoming request, sends it to the right team and writes a clean activity record to the CRM. It runs in shadow mode first, so your team can check its choices before routing changes. Success is measured on your own queue: faster first response, fewer misrouted tickets and a tested accuracy baseline.",
+            "The plan takes six weeks at an indicative USD 4,800 to 6,200. The next step is a 15-minute call to confirm the queue and the CRM."
           ]
         }
       ]
@@ -39,19 +40,19 @@
           "items": [
             {
               "title": "Review the real queue",
-              "description": "We go through 100–200 past tickets together, agree the categories that matter and list the CRM fields agents actually use."
+              "description": "I go through 100 to 200 past tickets with your team, agree the categories that matter and list the CRM fields agents actually use. Finishes in week one."
             },
             {
               "title": "Agree the rules",
-              "description": "We set confidence thresholds, human review for uncertain tickets, duplicate handling and the exact record written to the CRM."
+              "description": "Set confidence thresholds, human review for uncertain tickets, duplicate handling and the exact record written to the CRM. Finishes at the end of week two."
             },
             {
               "title": "Pilot in shadow mode",
-              "description": "The model suggests categories on live tickets for two weeks. Your team compares its choices with theirs before routing is switched on."
+              "description": "The model suggests categories on live tickets for two weeks while your team routes as usual. Finishes at the end of week four."
             },
             {
               "title": "Harden and hand over",
-              "description": "I add retries, logs and monitoring, then write a short guide on changing categories and checking a bad classification."
+              "description": "Add retries, logs and monitoring, then write a short guide on changing categories and checking a bad classification. Finishes in week six."
             }
           ]
         }
@@ -59,17 +60,21 @@
     },
     {
       "id": "deliverables",
-      "title": "What you receive",
+      "title": "Deliverables and scope",
       "blocks": [
         {
           "type": "bullets",
           "items": [
             "An agreed category list, routing rules and confidence thresholds",
             "A working connector for one channel, with CRM activity and contact sync",
-            "A shadow-mode report showing accuracy, false routes and sample failures",
+            "A shadow-mode report with accuracy, false routes and sample failures",
             "A short operator guide covering retries, escalations and rollback",
             "Two review sessions with your team and a final handover walkthrough"
           ]
+        },
+        {
+          "type": "note",
+          "text": "Not included: new helpdesk modules, changes to the CRM schema, or any automation that closes a ticket without a person reviewing it."
         }
       ]
     },
@@ -86,15 +91,15 @@
             },
             {
               "label": "First milestone",
-              "value": "Category list and integration map in week one"
+              "value": "Category list and integration map at the end of week one"
             },
             {
               "label": "Indicative investment",
-              "value": "USD 4,800–6,200, confirmed after a short scoping call"
+              "value": "USD 4,800 to 6,200, confirmed after a short scoping call"
             },
             {
               "label": "What I need from you",
-              "value": "Ticket samples, CRM sandbox access and one support lead for reviews"
+              "value": "Ticket samples, a CRM sandbox and one support lead for reviews"
             }
           ]
         }
@@ -108,7 +113,7 @@
           "type": "bullets",
           "items": [
             "Can you connect to our CRM and helpdesk? Yes. Tell me the platforms and versions and I will check their APIs before the first milestone.",
-            "Can customer data stay private? Yes. The pilot can use a redacted payload or a local classifier, and we agree the data policy before any live traffic.",
+            "Can customer data stay private? Yes. The pilot can use a redacted payload or a local classifier, and the data policy is agreed before any live traffic.",
             "What accuracy do you target? At least 90% agreement with your team on the top five categories, with every low-confidence ticket sent to a person."
           ]
         }
@@ -123,15 +128,15 @@
           "items": [
             {
               "title": "15-minute call",
-              "description": "We confirm the queue, the CRM and the channel for the pilot."
+              "description": "Confirm the queue, the CRM and the channel for the pilot."
             },
             {
               "title": "Scoping note",
-              "description": "I send a one-page scope, milestone plan and fixed price within two working days."
+              "description": "A one-page scope, milestone plan and fixed price within two working days."
             },
             {
               "title": "Kickoff",
-              "description": "We start with ticket samples and the integration map once the scope is signed off."
+              "description": "Start with ticket samples and the integration map once the scope is signed off."
             }
           ]
         }

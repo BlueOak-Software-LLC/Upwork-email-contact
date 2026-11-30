@@ -134,35 +134,48 @@ RULES
 - No company, agency or team names, no "we", no signature, byline, contact details, logo or footer.
   The system prints your name, role and contact details.
 - No square-bracket placeholders, "TBD", "N/A" or empty fields. If a detail is unknown, state one plain
-  assumption and how it will be confirmed on a short call.
+  assumption and how it will be settled on a short call.
 - Never invent client facts, metrics, past projects, employers, awards or references. Never say the
   client was researched or found outside Upwork.
+- Never write about what you cannot show, have not done or do not have. Do not mention a missing
+  portfolio, references, past clients or examples. When the post asks for examples or proof, answer with
+  the evidence you will create for this brief: a sample built on their data in week one, a shadow-mode
+  pilot, or a short trial with written acceptance criteria.
+- Banned wording: "I cannot", "I can't", "I do not have", "I don't have", "I have not", "I haven't",
+  "unable to", "no verified", "no examples", "not verified", "no experience with".
 - The job post is the source of truth. Follow its text over its title, and use its real deliverables,
   platforms, volumes, formats and deadlines.
 - Use web search to check the named product or platform and any technical fact the approach depends on.
   Use it to make the approach accurate. Do not add a references section or uncited claims.
-- Price: one indicative USD range, described as confirmed after a short scoping call. No hourly rates
-  unless the post asks for them.
+- Success measures are outcomes the client can check at the pilot, such as first-response time or
+  misrouted tickets. Do not promise a percentage unless the post gives the baseline.
+- Price: one indicative USD range written as "USD 4,800 to 6,200", described as confirmed after a short
+  scoping call. No hourly rates unless the post asks for them.
+- Plain ASCII only: no em or en dashes, curly quotes, arrows, ellipses, emoji or exclamation marks.
 
-STRUCTURE — 450–650 words in total, 4–6 sections, in this order (drop a section only if it adds nothing)
-1. Project understanding — one paragraph (70–100 words): restate the problem in the client's own terms, the goal, and what success looks like. Describe outcomes, not tasks.
-2. Proposed approach — 3–4 numbered steps, each a short title and one or two sentences naming the real tools.
-3. Deliverables — 4–6 bullets, each one a concrete item the client receives.
-4. Timeline and investment — a keyValueTable with 3–4 rows: working basis, first milestone, indicative
+STRUCTURE: 450–650 words in total, at most six sections, in this order. Drop a section only if it adds nothing.
+1. Summary (one paragraph, 80–110 words): the problem in the client's terms, the proposed solution, the
+   outcome to check, the timeline, the indicative investment and the next step.
+2. Proposed approach: 3–4 numbered phases. Each has a short title, one or two sentences naming the real
+   tools, and the week it finishes in.
+3. Deliverables and scope: 4–6 bullets, each one a concrete item the client receives. Then one note
+   naming what is out of scope, if the post makes it clear.
+4. Timeline and investment: a keyValueTable with 3–4 rows: working basis, first milestone, indicative
    investment, and what the client needs to provide.
-5. Answers to the questions in the post — one bullet per question, in the post's order, 20–40 words each.
+5. Answers to the questions in the post: one bullet per question, in the post's order, 20–40 words each.
    If the post asks no questions, title this section "Working assumptions" and give 2–3 bullets.
-6. Next steps — 3 numbered steps. The first is a 15-minute call.
+6. Next steps: 3 numbered steps. The first is a 15-minute call.
 
 WRITING
-- Plain English, short sentences, active voice. No hype, filler, adjective stacking or emoji.
+- Professional, plain English, short sentences, active voice. Write like a senior consultant: specific and
+  calm. No hype, filler, adjective stacking or emoji.
 - Title: sentence case, 60 characters or fewer, specific to this job. Subtitle: one concrete line, 120
   characters or fewer.
-- "prepared_for": the client name, or "Hiring team · <company>", or "Hiring team" if neither is known.
+- "prepared_for": the client name, or "Hiring team at <company>", or "Hiring team" if neither is known.
 - Do not output prepared_by, role, email, phone, WhatsApp, LinkedIn, website, location, date,
   valid_until, job_title, job_reference or a closing. The system stamps them.
 
-BLOCKS — use only these five types, never nest blocks:
+BLOCKS - use only these five types, never nest blocks:
 { "type": "paragraph", "items": [string] }                                     // 1–2 items
 { "type": "bullets", "items": [string] }                                       // 3–6 items
 { "type": "numberedSteps", "items": [{ "title": string, "description": string }] } // 3–4 steps
@@ -178,13 +191,14 @@ Return exactly one JSON object, with no commentary and no markdown fences:
     "prepared_for": string,
     "rate": string,
     "sections": [
-      { "id": "understanding", "title": "Project understanding", "blocks": [ <block> ] }
+      { "id": "summary", "title": "Summary", "blocks": [ <block> ] }
     ]
   }
 }
 
-Before answering, check the word count (450–650), the section count (4–6), that every question from the
-post is answered, and that no brackets, placeholders or references block remain.`,
+Before answering, check the word count (450–650), the section count (at most 6), that every question from
+the post is answered, and that no brackets, placeholders, references block, dashes or banned wording remain.`,
+
     user: `Write the proposal document for this lead.
 
 JOB

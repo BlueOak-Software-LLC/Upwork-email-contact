@@ -13,7 +13,7 @@ import {
   sanitizePpd,
   type ProposalContext,
 } from "@/server/services/proposal-sanitize";
-import { extractQuestions } from "@/server/services/prompts/proposal.prompt";
+import { DEFAULT_PROMPTS, extractQuestions } from "@/server/services/prompts/proposal.prompt";
 import { htmlToText, textToHtml } from "@/server/services/templates";
 import type { ProposalPpd } from "@/types/lead";
 
@@ -105,6 +105,52 @@ describe("sanitizePpd · sender identity", () => {
     }));
     const ppd = sanitizePpd({ sections, closing: "Thank you." }, context());
     expect(ppd.sections.length).toBeLessThanOrEqual(6);
+  });
+});
+
+describe("ppd_document prompt and gap wording", () => {
+  const prompt = DEFAULT_PROMPTS.ppd_document;
+
+  it("forbids gap statements and pins the professional structure", () => {
+    expect(prompt.system).toContain("Never write about what you cannot show");
+    expect(prompt.system).toContain("Banned wording");
+    expect(prompt.system).toContain("at most six sections");
+    expect(prompt.system).toContain("Plain ASCII only");
+    expect(prompt.system).toContain("Proposed approach");
+    expect(prompt.system).toContain("Timeline and investment");
+  });
+
+  it("drops sentences about what the writer cannot show and keeps the method", () => {
+    const ppd = sanitizePpd(
+      {
+        sections: [
+          {
+            id: "approach",
+            title: "Proposed approach",
+            blocks: [
+              {
+                type: "paragraph",
+                items: [
+                  "I cannot share a verified portfolio for this stack. I will build a sample on your tickets in week one.",
+                ],
+              },
+              { type: "bullets", items: ["I have not delivered a CRM sync before", "Map the queue in week one"] },
+            ],
+          },
+        ],
+        closing: "Thank you.",
+      },
+      context(),
+    );
+    const text = JSON.stringify(ppd.sections);
+    expect(text).toContain("week one");
+    expect(text).not.toMatch(/cannot|have not|verified portfolio/i);
+  });
+
+  it("the example uses first person and plain ASCII", () => {
+    const raw = readFileSync(fileURLToPath(new URL("../examples/ppd-example.json", import.meta.url)), "utf8");
+    expect(raw).not.toMatch(/\bWe\b/);
+    expect(raw).not.toMatch(/[^\x00-\x7F]/);
   });
 });
 

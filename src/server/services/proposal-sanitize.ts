@@ -59,7 +59,7 @@ export const DOC_WORD_TARGET = { min: 400, ideal: 560, max: 760 } as const;
  * gets settled instead of a bracketed token.
  */
 const UNCONFIRMED_PHRASE = "to be confirmed on the kickoff call";
-const RATE_FALLBACK = "indicative — confirmed after a short scoping call";
+const RATE_FALLBACK = "indicative, confirmed after a short scoping call";
 /** Used when the model writes a company hole into its closing paragraph. */
 export const DEFAULT_PPD_CLOSING =
   "Thank you for considering this proposal. I would be glad to walk through the plan and confirm the details on a short call.";
@@ -163,7 +163,7 @@ function deBracket(value: string): string {
   const out = value.replace(BRACKET_TOKEN, (token, inner: string) => {
     const phrase = String(inner).replace(/\s+/g, " ").trim();
     // Never insert a phrase the sentence already says, or "…[YOUR PRICING]
-    // indicative — confirmed after a short scoping call" would double up.
+    // indicative, confirmed after a short scoping call" would double up.
     const substitute = (candidate: string) =>
       candidate && value.toLowerCase().includes(candidate.toLowerCase()) ? "" : candidate;
     if (!phrase) return UNCONFIRMED_PHRASE;
@@ -473,7 +473,7 @@ function capEmailLinks(body: string, max: number): string {
  * The prompt bans these; this drops any that slip through.
  */
 const GAP_SENTENCE =
-  /\b(?:I|we)\s+(?:cannot|can'?t|can not|do not have|don'?t have|have not|haven'?t|am unable|am not able)\b|\bunable to\b|\bno (?:verified|substantiated|documented|public|live)\b|\b(?:verified|substantiated|documented)\s+(?:experience|examples?|links?|projects?|products?|apps?|evidence|proof)\b|\bno experience with\b/i;
+  /\b(?:I|we)\s+(?:cannot|can'?t|can not|do not have|don'?t have|have not|haven'?t|am unable|am not able)\b|\bunable to\b|\bno (?:verified|substantiated|documented|public|live)\b|\b(?:verified|substantiated|documented)\s+(?:experience|examples?|links?|projects?|products?|apps?|evidence|proof)\b|\bno experience with\b|\bnot verified\b|\bno (?:examples?|references?|portfolio)\b|\bI have never\b/i;
 
 /** Line by line: bullets are dropped whole, prose loses only the gap sentences. */
 function removeGapSentences(body: string): string {
@@ -684,6 +684,7 @@ function stripDisallowedUrls(value: string): string {
     )
     .replace(/https?:\/\/[^\s<>"')\]]+/g, (url) => (isAllowedProductUrl(url) ? url : ""))
     .replace(/\(\s*\)/g, "")
+    .replace(/(\S)[ \t]{2,}(?=\S)/g, "$1 ")
     .replace(/[ \t]+([,.;:!?])/g, "$1")
     .replace(/[ \t]+\n/g, "\n")
     .replace(/\n{3,}/g, "\n\n")
@@ -700,6 +701,56 @@ export function sanitizeProposal(raw: unknown, ctx: ProposalContext): ProposalOu
 
 /* ─────────────────────────────── sections ─────────────────────────────── */
 
+/** PPD prose: drop only the sentences in which the writer says what they cannot show. */
+function dropGapText(text: string): string {
+  return text
+    .split(/(?<=[.!?])\s+/)
+    .filter((sentence) => !GAP_SENTENCE.test(sentence))
+    .join(" ")
+    .trim();
+}
+
+/** A block left with no usable text is dropped. */
+function dropGapBlock(block: PpdBlock | null): PpdBlock | null {
+  if (!block) return null;
+  switch (block.type) {
+    case "note": {
+      const text = dropGapText(block.text);
+      return text ? { ...block, text } : null;
+    }
+    case "paragraph": {
+      const items = block.items.map(dropGapText).filter(Boolean);
+      return items.length ? { ...block, items } : null;
+    }
+    case "bullets": {
+      const items = block.items.filter((item) => !GAP_SENTENCE.test(item));
+      return items.length ? { ...block, items } : null;
+    }
+    case "numberedSteps": {
+      const items = block.items
+        .filter((step) => !GAP_SENTENCE.test(step.title))
+        .map((step) => ({ title: step.title, description: dropGapText(step.description) }));
+      return items.length ? { ...block, items } : null;
+    }
+    case "keyValueTable": {
+      const rows = block.rows
+        .filter((row) => !GAP_SENTENCE.test(row.label))
+        .map((row) => ({ label: row.label, value: dropGapText(row.value) }))
+        .filter((row) => row.value);
+      return rows.length ? { ...block, rows } : null;
+    }
+    case "capabilityMatrix": {
+      const items = block.items
+        .filter((item) => !GAP_SENTENCE.test(`${item.requirement} ${item.approach}`))
+        .map((item) => ({ requirement: item.requirement, approach: dropGapText(item.approach) }))
+        .filter((item) => item.approach);
+      return items.length ? { ...block, items } : null;
+    }
+    default:
+      return block;
+  }
+}
+
 function sanitizeSections(value: unknown, verifiedReferences: Array<{ name: string; url: string }>): PpdSection[] {
   const source = array(value);
   const sections: PpdSection[] = [];
@@ -715,7 +766,7 @@ function sanitizeSections(value: unknown, verifiedReferences: Array<{ name: stri
     const blocksRaw = array(pick(raw, ["blocks", "content", "body"]));
     const blocks: PpdBlock[] = [];
     for (const blockRaw of blocksRaw) {
-      const block = toBlock(blockRaw, verifiedReferences);
+      const block = dropGapBlock(toBlock(blockRaw, verifiedReferences));
       if (block) blocks.push(block);
       if (blocks.length >= MAX.blocksPerSection) break;
     }
@@ -724,7 +775,7 @@ function sanitizeSections(value: unknown, verifiedReferences: Array<{ name: stri
     // model answer ({"title": "Scope", "items": [...]}) is rescued as bullets.
     let finalBlocks = blocks;
     if (!finalBlocks.length) {
-      const rescued = toBlock({ ...raw, type: raw.type ?? "auto" }, verifiedReferences);
+      const rescued = dropGapBlock(toBlock({ ...raw, type: raw.type ?? "auto" }, verifiedReferences));
       if (rescued) finalBlocks = [rescued];
     }
     if (!title && !finalBlocks.length) return;
