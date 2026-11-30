@@ -43,7 +43,6 @@ export async function createDraftForProposal({
 }): Promise<EmailDraftRow> {
   const proposal = await proposalsRepo.byId(proposalId);
   const accountId = senderAccountId ?? (await senderAccountsRepo.defaultAccountId());
-  const account = accountId ? await senderAccountsRepo.getPublic(accountId) : null;
 
   const contactId = leadContactId ?? proposal.lead_contact_id;
   if (!contactId) {
@@ -57,8 +56,7 @@ export async function createDraftForProposal({
     throw ApiError.badRequest(`${recipient ?? "recipient"} is not an email address`);
   }
 
-  const sender = brandFromSender(account);
-  const body = withSignature(proposal.email_content, null, sender.senderEmail);
+  const body = proposal.email_content;
 
   // Idempotent: re-running generation refreshes the existing draft instead of
   // creating a second one for the same proposal version.
@@ -141,14 +139,12 @@ export async function createFollowUpDraft({
 }): Promise<EmailDraftRow> {
   const proposal = await proposalsRepo.byId(proposalId);
   const accountId = senderAccountId ?? (await senderAccountsRepo.defaultAccountId());
-  const account = accountId ? await senderAccountsRepo.getPublic(accountId) : null;
   const recipient = toEmail.trim().toLowerCase();
   if (!recipient.includes("@")) {
     throw ApiError.badRequest(`${toEmail} is not an email address`);
   }
 
-  const sender = brandFromSender(account);
-  const body = withSignature(bodyText, null, sender.senderEmail);
+  const body = bodyText;
   const draft = await draftsRepo.create({
     leadId: proposal.lead_id,
     leadContactId,
@@ -321,7 +317,7 @@ export async function sendDraft(
   }
 
   const account = await senderAccountsRepo.getPublic(accountId);
-  // The signature is added to the outgoing message only; the stored draft keeps the body.
+  // Replace any stored sign-off with the selected sender's current profile signature.
   const outgoingText = withSignature(
     draft.body_text,
     brandFromSender(account).signature.join("\n"),

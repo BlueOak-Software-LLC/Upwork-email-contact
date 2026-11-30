@@ -498,7 +498,7 @@ export function sanitizeEmail(
         email: ctx.sender.senderEmail,
       }
     : identityFromSignature(signature);
-  return bracketIdentity.run(identity, () => sanitizeEmailInner(raw, ctx));
+  return bracketIdentity.run(identity, () => sanitizeEmailInner(raw, ctx, signature));
 }
 
 /**
@@ -556,16 +556,18 @@ function removeGapSentences(body: string): string {
 function sanitizeEmailInner(
   raw: unknown,
   ctx: EmailContext,
+  signature: string[],
 ): { subject: string; content: string } {
   const obj = record(scrubModelArtifacts(raw));
   const emailRaw = record(pick(obj, ["email", "outreach_email", "email_draft"]) ?? obj);
   const ppd = ctx.ppd ?? null;
 
-  const subject =
+  const baseSubject =
     clampSubject(
       stripMarkdown(flat(emailRaw.subject, MAX.emailSubject)).replace(/^re\s*:\s*/i, ""),
     ) ||
     clampSubject(ctx.jobTitle ? `Proposal: ${ctx.jobTitle}` : "Proposal for your project");
+  const subject = clampSubject(`Upwork - ${baseSubject.replace(/^upwork\s*-\s*/i, "")}`);
 
   const fallbackBody = ppd
     ? `${ppd.subtitle}\n\n${ppd.sections
@@ -619,7 +621,12 @@ function sanitizeEmailInner(
   body = removeModelSignoff(body);
   body = formatEmailParagraphs(body);
 
-  const content = plainEmailText(stripSignoff(body));
+  const cleanBody = stripSignoff(body);
+  const content = plainEmailText(
+    [cleanBody, signature.filter((line) => Boolean(line?.trim())).join("\n")]
+      .filter(Boolean)
+      .join("\n\n"),
+  );
 
   const parsed = z
     .object({ subject: z.string().min(1), content: z.string().min(1) })

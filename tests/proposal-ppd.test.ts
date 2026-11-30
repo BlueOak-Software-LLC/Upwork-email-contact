@@ -222,7 +222,7 @@ describe("sanitizeEmail · product links", () => {
         content: `Hi team,\n\nI would map the workflow and validate each handoff. ${String.raw`\ue200genui\ue202{"citation":{"ref":"turn691130918view0"}}`}`,
       },
     }, emailContext);
-    expect(email.subject).toContain("Support routing");
+    expect(email.subject).toContain("Upwork - Support routing");
     expect(email.subject).not.toMatch(/genui|citation|turn691130918view/i);
     expect(email.content).not.toMatch(/genui|citation|turn691130918view|\\\\u[eE]20[0-2]/i);
   });
@@ -239,8 +239,8 @@ describe("sanitizeEmail · product links", () => {
     );
     expect(email.content).toContain("**Approach:**");
     expect(email.content).toContain("[Linear](https://linear.app)");
-    expect(email.content).not.toContain("wa.me");
-    expect(email.content).not.toContain("Best Regards,");
+    expect(email.content).toContain("Best Regards,");
+    expect(email.content).toContain("WhatsApp: [+84901234567](https://wa.me/84901234567)");
   });
 
   it("keeps a bulleted link list as list items and shows each URL once in HTML and text", () => {
@@ -299,9 +299,9 @@ describe("sanitizeEmail · product links", () => {
     expect(email.content).toContain("rules first.\n\nThen I would");
     expect(email.content).toContain("team.\n\nThe reviewed proposal");
     expect(email.content).not.toContain("luan@example.com");
-    expect(email.content).not.toContain("Best Regards,");
-    expect(email.content).not.toContain("Luan Le");
-    expect(email.content).not.toContain("wa.me");
+    expect(email.content.match(/Best Regards,/g)).toHaveLength(1);
+    expect(email.content).toContain("Luan Le");
+    expect(email.content).toContain("WhatsApp: [+84901234567](https://wa.me/84901234567)");
   });
 
   it("keeps an allowed reference link inline and returns exactly subject/content", () => {
@@ -316,7 +316,7 @@ describe("sanitizeEmail · product links", () => {
       emailContext,
     );
     expect(email.content).toContain("https://linear.app");
-    expect(email.content).not.toContain("wa.me");
+    expect(email.content).toContain("WhatsApp: [+84901234567](https://wa.me/84901234567)");
     expect(Object.keys(email).sort()).toEqual(["content", "subject"]);
   });
 
@@ -333,7 +333,7 @@ describe("sanitizeEmail · product links", () => {
     expect(email.content).not.toContain("github.com");
     expect(email.content).not.toContain("docs.linear.app");
     expect(email.content).not.toContain("linear.app/blog");
-    expect(email.content).not.toContain("wa.me");
+    expect(email.content).toContain("WhatsApp: [+84901234567](https://wa.me/84901234567)");
   });
 
   it("does not start a fresh email subject with Re:", () => {
@@ -346,7 +346,7 @@ describe("sanitizeEmail · product links", () => {
       },
       emailContext,
     );
-    expect(email.subject).toBe("Support routing");
+    expect(email.subject).toBe("Upwork - Support routing");
   });
 
   it("does not append the legacy similar_products field to the email", () => {
@@ -363,6 +363,7 @@ describe("sanitizeEmail · product links", () => {
       emailContext,
     );
     expect(email.content).not.toContain("https://linear.app");
+    expect(email.content.match(/Best Regards,/g)).toHaveLength(1);
     expect(email).not.toHaveProperty("similarProducts");
   });
 });
