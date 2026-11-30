@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_PROMPTS } from "@/server/services/prompts/proposal.prompt";
+import {
+  applyEmailDraftPolicy,
+  DEFAULT_PROMPTS,
+  EMAIL_DRAFT_POLICY,
+} from "@/server/services/prompts/proposal.prompt";
 import { plainEmailText, sanitizeEmail } from "@/server/services/proposal-sanitize";
 
 /** The email step has an exact, machine-readable contract. */
@@ -23,17 +27,39 @@ describe("email draft prompt", () => {
     expect(prompt.user).toContain("{{ppd_summary}}");
   });
 
-  it("asks for a hands-on pitch with a bulleted list of verified links in [Label](URL) form", () => {
-    expect(prompt.system).toContain("hands-on");
-    expect(prompt.system).toContain("handover");
-    expect(prompt.system).toContain("- [Feature workflow](https://example.com/feature)");
-    expect(prompt.system).toContain("official Apple App Store / Google Play");
-    expect(prompt.system).toContain("keep each list item on its own");
+  it("requires live app examples, never reference/documentation pages", () => {
+    expect(prompt.system).toContain("live websites or apps");
+    expect(prompt.system).toContain("loads and shows a usable live product");
+    expect(prompt.system).toContain("case studies, portfolios, reference/roundup lists");
+    expect(prompt.system).toContain("API or developer references, help centers");
+    expect(prompt.system).toContain("Google Play listing");
+    expect(prompt.system).toContain("independent examples of a live workflow");
+    expect(prompt.system).toContain("not proof of your own work");
+    expect(prompt.system).toContain("omit links and the link lead-in entirely");
+  });
+
+  it("requires every email section including hook, personal work, approach, fit, meeting and signature", () => {
+    expect(prompt.system).toContain("Include every required element");
+    expect(prompt.system).toContain("Hook:");
+    expect(prompt.system).toContain("Why work with me");
+    expect(prompt.system).toContain("week-by-week");
+    expect(prompt.system).toContain("15-minute meeting");
+    expect(prompt.user).toContain("REQUIRED EMAIL CONTENT");
+    expect(prompt.user).toContain("The server appends the sender profile signature after the body");
   });
 
   it("leaves the sign-off to the server", () => {
     expect(prompt.system).toContain("Do not write a sign-off");
     expect(prompt.user).toContain("Do not include {{whatsapp_share_link}}");
+  });
+
+  it("applies the required email and live-link rules to older saved prompt overrides", () => {
+    const savedOverride = "Write a short pitch. Use case-study and docs links.";
+    const enforced = applyEmailDraftPolicy(savedOverride);
+    expect(enforced).toContain(EMAIL_DRAFT_POLICY);
+    expect(enforced).toContain("why the client should work with you");
+    expect(enforced).toContain("Never link blog posts, articles, news, case studies");
+    expect(applyEmailDraftPolicy(enforced)).toBe(enforced);
   });
 });
 
@@ -91,10 +117,10 @@ describe("email research and gap rules", () => {
   const emailCtx = { jobTitle: "Phone build", ppd: undefined as never };
 
   it("asks for live apps, not overview or reference pages, and omits links silently", () => {
-    expect(all).toContain("third-party live apps or production projects");
-    expect(all).toContain("product overview, features, pricing");
-    expect(all).toContain("omit every link and do not mention links or research");
-    expect(all).toContain("Describe your own work, not the app's");
+    expect(all).toContain("live websites or apps");
+    expect(all).toContain("product overviews, marketing, feature, pricing");
+    expect(all).toContain("omit links and the link lead-in entirely");
+    expect(all).toContain("you built, own, found, or work for the linked app");
   });
 
   it("bans phrases about what the writer cannot show", () => {
@@ -141,6 +167,30 @@ describe("email research and gap rules", () => {
   it("sends an email with no links instead of failing", () => {
     const email = sanitizeEmail({ email: { subject: "Phone build", content: "Hi Sam,\n\nI can build it in six weeks." } }, emailCtx);
     expect(email.content).toContain("I can build it in six weeks.");
+  });
+
+  it("strips reference, case-study, portfolio and documentation URLs", () => {
+    const email = sanitizeEmail(
+      {
+        email: {
+          subject: "Phone build",
+          content: [
+            "Hi Sam,",
+            "",
+            "Why this approach fits the workflow:",
+            "- [Example](https://vendor.example.com/case-studies/voice): reference",
+            "- [Portfolio](https://vendor.example.com/portfolio/app): previous work",
+            "- [Docs](https://vendor.example.com/docs/voice): documentation",
+            "- [Live app](https://vendor.example.com/app): working call flow",
+          ].join("\n"),
+        },
+      },
+      emailCtx,
+    );
+    expect(email.content).not.toContain("case-studies");
+    expect(email.content).not.toContain("/portfolio/");
+    expect(email.content).not.toContain("/docs/");
+    expect(email.content).toContain("[Live app](https://vendor.example.com/app)");
   });
 
   it("strips overview and pricing pages, not just blogs", () => {

@@ -12,10 +12,13 @@ import {
   DOC_WORD_TARGET,
   findBracketTokens,
   ppdWordCount,
+  ppdScheduleWarnings,
   sanitizeEmail,
   sanitizePpd,
 } from "@/server/services/proposal-sanitize";
 import {
+  applyEmailDraftPolicy,
+  applyPpdPlanningPolicy,
   buildPromptVars,
   extractQuestions,
   type PromptKey,
@@ -200,7 +203,7 @@ async function preparePpd(input: PrepareJobInput): Promise<PrepareJobResult> {
   const brand = await resolveSenderBrand(input.senderAccountId);
   const prompt = await resolvePrompt("ppd_document");
   const rendered = renderPromptPair(
-    prompt,
+    { ...prompt, system: applyPpdPlanningPolicy(prompt.system) },
     buildPromptVars({
       lead: rehydrateNormalizedLead(lead, await leadsRepo.contacts(input.leadId)),
       recipient: contact ? toNormalizedContact(contact) : null,
@@ -267,7 +270,7 @@ async function prepareEmail(input: PrepareJobInput): Promise<PrepareJobResult> {
   const brand = await resolveSenderBrand(input.senderAccountId);
   const prompt = await resolvePrompt("email_draft");
   const rendered = renderPromptPair(
-    prompt,
+    { ...prompt, system: applyEmailDraftPolicy(prompt.system) },
     buildPromptVars({
       lead: rehydrateNormalizedLead(lead, contacts),
       recipient: toNormalizedContact(contact),
@@ -529,6 +532,7 @@ async function completePpd(
       `The answer is short (${words} words). Check the document before sending it; regenerate if sections are missing.`,
     );
   }
+  warnings.push(...ppdScheduleWarnings(ppd));
 
   const proposal = await proposalsRepo.create({
     leadId: row.lead_id,

@@ -39,20 +39,28 @@
           "type": "numberedSteps",
           "items": [
             {
-              "title": "Review the real queue",
-              "description": "I go through 100 to 200 past tickets with your team, agree the categories that matter and list the CRM fields agents actually use. Finishes in week one."
+              "title": "Week 1: Review the real queue",
+              "description": "I go through 100 to 200 past tickets with your team, agree the categories that matter and list the CRM fields agents actually use. The category list and integration map are ready for review."
             },
             {
-              "title": "Agree the rules",
-              "description": "Set confidence thresholds, human review for uncertain tickets, duplicate handling and the exact record written to the CRM. Finishes at the end of week two."
+              "title": "Week 2: Agree the rules",
+              "description": "Set confidence thresholds, human review for uncertain tickets, duplicate handling and the exact record written to the CRM. Deliverable: approved routing and data rules."
             },
             {
-              "title": "Pilot in shadow mode",
-              "description": "The model suggests categories on live tickets for two weeks while your team routes as usual. Finishes at the end of week four."
+              "title": "Week 3: Start the shadow pilot",
+              "description": "Connect the classifier to the agreed ticket sample and start shadow suggestions while agents keep current routing. Deliverable: a running shadow-mode integration."
             },
             {
-              "title": "Harden and hand over",
-              "description": "Add retries, logs and monitoring, then write a short guide on changing categories and checking a bad classification. Finishes in week six."
+              "title": "Week 4: Review pilot results",
+              "description": "Compare shadow suggestions with agent decisions, review false routes and adjust thresholds. Deliverable: a measured pilot report and revised rules."
+            },
+            {
+              "title": "Week 5: Harden and monitor",
+              "description": "Add retries, structured logs and operational monitoring for the approved workflow. Deliverable: a resilient integration ready for acceptance testing."
+            },
+            {
+              "title": "Week 6: Test and hand over",
+              "description": "Run acceptance checks, finalize the operator guide, and walk through rollback and category updates. Deliverable: accepted workflow and team handover."
             }
           ]
         }
@@ -94,7 +102,11 @@
               "value": "Category list and integration map at the end of week one"
             },
             {
-              "label": "Indicative investment",
+              "label": "Total timeline",
+              "value": "6 weeks, one scoped milestone each week"
+            },
+            {
+              "label": "Indicative total project budget",
               "value": "USD 4,800 to 6,200, confirmed after a short scoping call"
             },
             {

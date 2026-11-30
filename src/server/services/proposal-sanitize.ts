@@ -25,6 +25,7 @@ const MAX = {
   sections: 6,
   blocksPerSection: 6,
   itemsPerBlock: 12,
+  approachWeeks: 520,
   heading: 90,
   paragraphItem: 900,
   bulletItem: 320,
@@ -248,7 +249,7 @@ export interface ProposalContext {
   /** Human date printed under DATE, e.g. “25 November 2026”. */
   date?: string;
   validUntil?: string;
-  /** A configured rate wins over anything the model invented. */
+  /** Configured pricing guidance used as a fallback if the model omits an estimate. */
   rate?: string;
   jobTitle: string | null;
   jobReference: string | null;
@@ -375,7 +376,7 @@ function sanitizePpdInner(raw: unknown, ctx: ProposalContext): ProposalPpd {
     valid_until: ctx.validUntil ?? "",
     job_title: ctx.jobTitle || flat(ppdRaw.job_title, MAX.heading),
     job_reference: ctx.jobReference || flat(ppdRaw.job_reference, 80),
-    rate: ctx.rate?.trim() || flat(ppdRaw.rate, MAX.rate) || RATE_FALLBACK,
+    rate: flat(ppdRaw.rate, MAX.rate) || ctx.rate?.trim() || RATE_FALLBACK,
     // ↓ model-authored with fallbacks
     document_title:
       flat(ppdRaw.document_title, MAX.title) || "Project proposal",
@@ -688,7 +689,7 @@ const BLOCKED_HOSTS = [
 ];
 
 const SHORTENERS = new Set(["bit.ly", "tinyurl.com", "t.co", "goo.gl", "ow.ly", "buff.ly"]);
-const BLOCKED_PATH = /(^|\/)(blog|blogs|article|articles|news|review|reviews|compare|comparison|alternatives?|listicle|best|resources?|guides?|docs?|documentation|api|source|src|repository|repo|features?|pricing|solutions?|use-?cases?|industries|plans|case-studies|customers|learn|help|support|developers?)(\/|$)/i;
+const BLOCKED_PATH = /(^|\/)(blog|blogs|article|articles|news|case-?stud(?:y|ies)|portfolio|portfolios|reference|references|round-?ups?|directory|directories|listicle|best|resources?|guides?|docs?|documentation|api|source|src|repository|repo|features?|pricing|solutions?|use-?cases?|industries|plans|customers|learn|help|support|developers?|reviews?|compare|comparison|alternatives?)(\/|$)/i;
 
 function linkifyPlainUrls(value: string): string {
   const tokens: string[] = [];
@@ -913,7 +914,7 @@ function toBlock(value: unknown, verifiedReferences: Array<{ name: string; url: 
         return title || description ? { title: title || `Step`, description } : null;
       })
       .filter((s): s is { title: string; description: string } => Boolean(s))
-      .slice(0, MAX.itemsPerBlock);
+      .slice(0, MAX.approachWeeks);
     return steps.length ? { type: "numberedSteps", items: steps } : null;
   }
 
@@ -1278,6 +1279,8 @@ export function assertPpdShape(
   if (words > DOC_WORD_TARGET.max) {
     problems.push(`document is ~${words} words, above the ${DOC_WORD_TARGET.max}-word target`);
   }
+
+  problems.push(...ppdScheduleWarnings(ppd));
   // `deBracket()` runs before this, so anything still bracketed is a hole in the
   // sanitizer rather than a model mistake — say so instead of telling a human to
   // fill in a form field.
@@ -1291,6 +1294,31 @@ export function assertPpdShape(
   const all = [...problems, ...usageWarnings(usage, maxTokensOverride)];
   if (all.length) logger.warn("proposal_low_quality", { problems: all });
   return all;
+}
+
+/** Validate that the generated approach, weekly steps and timeline agree. */
+export function ppdScheduleWarnings(ppd: ProposalPpd): string[] {
+  const approach = ppd.sections.find((section) => /approach/i.test(`${section.id} ${section.title}`));
+  const steps = approach?.blocks.find((block) => block.type === "numberedSteps");
+  if (steps?.type !== "numberedSteps" || !steps.items.length) {
+    return ["proposal has no weekly numbered approach; add one step for every project week"];
+  }
+
+  const warnings: string[] = [];
+  const weeks = steps.items.map((step) => step.title.match(/^week\s+(\d+)\s*:/i)?.[1]);
+  if (weeks.some((week, index) => week !== String(index + 1))) {
+    warnings.push("approach weeks must be numbered sequentially from Week 1, with one step per week");
+  }
+  const timeline = ppd.sections
+    .flatMap((section) => section.blocks)
+    .filter((block) => block.type === "keyValueTable")
+    .flatMap((block) => block.type === "keyValueTable" ? block.rows : [])
+    .find((row) => /total timeline|timeline/i.test(row.label));
+  const statedWeeks = timeline?.value.match(/\b(\d+)\s*weeks?\b/i)?.[1];
+  if (statedWeeks && statedWeeks !== String(steps.items.length)) {
+    warnings.push(`timeline says ${statedWeeks} weeks but the approach has ${steps.items.length} weekly steps`);
+  }
+  return warnings;
 }
 
 /** Cheap quality gate for the email step. */

@@ -9,11 +9,18 @@ import {
   DEFAULT_PPD_CLOSING,
   DOC_WORD_TARGET,
   assertPpdShape,
+  ppdScheduleWarnings,
   sanitizeEmail,
   sanitizePpd,
   type ProposalContext,
 } from "@/server/services/proposal-sanitize";
-import { DEFAULT_PROMPTS, extractQuestions } from "@/server/services/prompts/proposal.prompt";
+import {
+  applyPpdPlanningPolicy,
+  buildPromptVars,
+  DEFAULT_PROMPTS,
+  extractQuestions,
+  PPD_PLANNING_POLICY,
+} from "@/server/services/prompts/proposal.prompt";
 import { htmlToText, textToHtml } from "@/server/services/templates";
 import type { ProposalPpd } from "@/types/lead";
 
@@ -82,7 +89,7 @@ describe("sanitizePpd · sender identity", () => {
     expect(ppd.sender_location).toContain("Ho Chi Minh");
     expect(ppd.date).toBe("25 November 2026");
     expect(ppd.valid_until).toBe("9 December 2026");
-    expect(ppd.rate).toBe("USD 4,800–6,200, indicative");
+    expect(ppd.rate).toBe("USD 1");
     expect(JSON.stringify(ppd)).not.toContain("Secret Agency");
     expect(JSON.stringify(ppd)).not.toContain("Invented Person");
     expect(JSON.stringify(ppd)).not.toContain("our studio");
@@ -106,6 +113,54 @@ describe("sanitizePpd · sender identity", () => {
     expect(text).toContain("The workflow stays simple.");
     expect(text).toContain("The handoff is clear.");
     expect(text).not.toMatch(/genui|citation|turn691130918view|\\\\u[eE]20[0-2]/i);
+  });
+
+  it("keeps long job plans beyond twelve weekly steps", () => {
+    const items = Array.from({ length: 20 }, (_, index) => ({
+      title: `Week ${index + 1}: project milestone`,
+      description: `Complete the scoped work and verify the week ${index + 1} outcome.`,
+    }));
+    const ppd = sanitizePpd({
+      sections: [{
+        id: "approach",
+        title: "Proposed approach",
+        blocks: [{ type: "numberedSteps", items }],
+      }],
+    }, context());
+    const approach = ppd.sections[0]?.blocks[0];
+    expect(approach?.type).toBe("numberedSteps");
+    if (approach?.type === "numberedSteps") expect(approach.items).toHaveLength(20);
+  });
+
+  it("warns when the generated schedule omits or skips project weeks", () => {
+    const ppd = sanitizePpd({
+      sections: [
+        {
+          id: "approach",
+          title: "Proposed approach",
+          blocks: [{ type: "numberedSteps", items: [
+            { title: "Week 1: Discovery", description: "Confirm scope." },
+            { title: "Week 3: Delivery", description: "Complete delivery." },
+          ] }],
+        },
+        {
+          id: "timeline",
+          title: "Timeline and investment",
+          blocks: [{ type: "keyValueTable", rows: [
+            { label: "Total timeline", value: "3 weeks" },
+          ] }],
+        },
+      ],
+    }, context());
+    expect(ppdScheduleWarnings(ppd)).toEqual(expect.arrayContaining([
+      "approach weeks must be numbered sequentially from Week 1, with one step per week",
+      "timeline says 3 weeks but the approach has 2 weekly steps",
+    ]));
+  });
+
+  it("uses the model's scope estimate instead of overwriting it with the profile fallback", () => {
+    const ppd = sanitizePpd({ ...rawPpd(), rate: "USD 9,000 to 12,000, indicative" }, context());
+    expect(ppd.rate).toBe("USD 9,000 to 12,000, indicative");
   });
 
   it("caps runaway sections before layout", () => {
@@ -134,9 +189,47 @@ describe("ppd_document prompt and gap wording", () => {
     expect(prompt.system).toContain("Never write about what you cannot show");
     expect(prompt.system).toContain("Banned wording");
     expect(prompt.system).toContain("at most six sections");
+    expect(prompt.system).toContain("exactly one numbered step for each project week");
+    expect(prompt.system).toContain("do not default to four weeks");
+    expect(prompt.system).toContain("indicative total project budget");
     expect(prompt.system).toContain("Plain ASCII only");
     expect(prompt.system).toContain("Proposed approach");
     expect(prompt.system).toContain("Timeline and investment");
+  });
+
+  it("adds job-specific planning rules to older saved prompt overrides", () => {
+    const savedOverride = "Use exactly 4 fixed phases and always quote USD 4,800 to 6,200.";
+    const enforced = applyPpdPlanningPolicy(savedOverride);
+    expect(enforced).toContain(PPD_PLANNING_POLICY);
+    expect(enforced).toContain("one numbered approach");
+    expect(enforced).toContain("per project week");
+    expect(enforced).toContain("Use configured rate only as pricing guidance");
+    expect(applyPpdPlanningPolicy(enforced)).toBe(enforced);
+  });
+
+  it("uses the complete available job post and labels truncation", () => {
+    const longPost = `Required feature ${"scope detail ".repeat(2000)}`;
+    const vars = buildPromptVars({
+      lead: {
+        jobTitle: "Scoped project",
+        jobDescription: longPost,
+        rawPayload: {},
+        contacts: [],
+        keyPeople: [],
+        overallConfidence: "medium",
+      } as unknown as Parameters<typeof buildPromptVars>[0]["lead"],
+      recipient: null,
+      brand: {
+        company: "", website: "", preparedBy: "", title: "", preparedLine: "", senderEmail: "",
+        phone: "", whatsapp: "", linkedin: "", location: "", experience: "", skills: "",
+        rate: "", signature: [],
+      },
+      today: "2026-11-30",
+      language: "English",
+    });
+    expect(vars.job_description).toContain("Required feature");
+    expect(vars.job_description).toContain("[truncated]");
+    expect(vars.job_description_chars).toBe(String(longPost.length));
   });
 
   it("drops sentences about what the writer cannot show and keeps the method", () => {
@@ -170,6 +263,8 @@ describe("ppd_document prompt and gap wording", () => {
     const raw = readFileSync(fileURLToPath(new URL("../examples/ppd-example.json", import.meta.url)), "utf8");
     expect(raw).not.toMatch(/\bWe\b/);
     expect(raw).not.toMatch(/[^\x00-\x7F]/);
+    const example = JSON.parse(raw) as ProposalPpd;
+    expect(ppdScheduleWarnings(example)).toEqual([]);
   });
 });
 

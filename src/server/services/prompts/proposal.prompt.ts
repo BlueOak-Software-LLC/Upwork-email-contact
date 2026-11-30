@@ -20,6 +20,52 @@ import { emailSignatureLines, whatsappLink } from "@/lib/email-signature";
 
 export type PromptKey = "ppd_document" | "email_draft" | "follow_up";
 
+/** Keep old workspace overrides aligned with required per-job PPD planning rules. */
+export const PPD_PLANNING_POLICY = `MANDATORY PPD PLAN POLICY. This policy overrides any conflicting phase-count, timeline,
+or pricing instruction earlier in this prompt.
+- Read the provided job post in full. Derive deliverables, constraints, dependencies, deadlines and client
+  budget from it; never assume a generic four-week project.
+- Set a realistic total duration from the actual work and deadline. Include exactly one numbered approach
+  step per project week, titled "Week 1: ...", "Week 2: ...", sequentially through the total duration.
+  Give each week distinct tasks and a checkable outcome. Do not skip, combine or range over weeks.
+- Estimate a realistic total project budget from this scope and weekly effort, constrained by the client's
+  stated budget. Use configured rate only as pricing guidance, not as a fixed total. Keep duration and
+  total price consistent in the summary, approach, timeline table and rate field.
+- If the post lacks enough scope to estimate, propose week-one discovery, state which facts are unknown,
+  and defer the total budget rather than inventing a number.`;
+
+export function applyPpdPlanningPolicy(system: string): string {
+  if (system.includes(PPD_PLANNING_POLICY)) return system;
+  return `${system}\n\n${PPD_PLANNING_POLICY}`;
+}
+
+export const EMAIL_DRAFT_POLICY = `MANDATORY FIRST EMAIL CONTENT AND LINK POLICY. This policy overrides conflicting instructions above.
+- Every email body must include: a job-specific hook; what you will personally build; the reviewed PPD's
+  actual week-by-week approach; verified live web/app examples only when they help explain the solution;
+  why the client should work with you, grounded in the supplied profile; answers to every post question;
+  a PDF mention and one clear request for a 15-minute meeting this week.
+- Use web search to find and open no more than two real, working websites, live apps or usable demos that
+  demonstrate the workflow or feature requested. Only link the exact page you verified as working.
+  Official app-store listings are allowed. Company homepages count only when the usable product itself
+  is live there.
+- Never link blog posts, articles, news, case studies, portfolios, reference/roundup pages, review sites,
+  search results, documentation, API references, developer/help pages, or marketing/product-overview pages.
+  Do not treat a homepage or search snippet as proof that a product is live. Never invent a URL.
+- Introduce each qualifying link as an independent external example and briefly explain its relevance.
+  Never claim or imply you built, own, found, or work for that product. Clearly describe separately what
+  you will build for this client, following the reviewed PPD and its exact weekly schedule.
+- Ground the why-work-with-me paragraph only in the provided profile experience and skills. Never invent
+  credentials, clients, employers, metrics, years or results. If no matching facts are supplied, give a
+  concrete delivery reason without claiming experience.
+- If no link qualifies, omit the links and lead-in without mentioning research or apologizing. The email
+  must still contain all the required elements. Do not write a sign-off; the server appends the sender's
+  profile signature after the body.`;
+
+export function applyEmailDraftPolicy(system: string): string {
+  if (system.includes(EMAIL_DRAFT_POLICY)) return system;
+  return `${system}\n\n${EMAIL_DRAFT_POLICY}`;
+}
+
 export interface PromptTemplateText {
   key: PromptKey;
   label: string;
@@ -89,7 +135,7 @@ export const PROMPT_VARS: Array<{ name: string; description: string }> = [
   { name: "client_name", description: "Upwork display name" },
   { name: "client_location", description: "Upwork client location" },
   { name: "overall_confidence", description: "research confidence of the payload" },
-  { name: "job_description", description: "job_information.job_description — the post text, the primary source of facts (clipped to 3,600 chars)" },
+  { name: "job_description", description: "job_information.job_description — the primary source of scope, deadline and budget (up to 24,000 chars; truncation is marked)" },
   { name: "job_description_chars", description: "how many characters of post body we actually have" },
   { name: "job_questions", description: "direct questions found in the post, one per line; answer every one" },
   { name: "job_question_count", description: "how many direct questions the post contains" },
@@ -143,26 +189,41 @@ RULES
   pilot, or a short trial with written acceptance criteria.
 - Banned wording: "I cannot", "I can't", "I do not have", "I don't have", "I have not", "I haven't",
   "unable to", "no verified", "no examples", "not verified", "no experience with".
-- The job post is the source of truth. Follow its text over its title, and use its real deliverables,
-  platforms, volumes, formats and deadlines.
+- Read all provided job-post text before planning. It is the source of truth over the title and research
+  notes. Extract deliverables, platforms, volumes, constraints, deadline, stated budget/rate, acceptance
+  criteria, dependencies and requested phases. If the text is marked truncated, do not assume missing
+  details; state key assumptions and confirm them on the call.
 - Use web search to check the named product or platform and any technical fact the approach depends on.
   Use it to make the approach accurate. Do not add a references section or uncited claims.
 - Success measures are outcomes the client can check at the pilot, such as first-response time or
   misrouted tickets. Do not promise a percentage unless the post gives the baseline.
-- Price: one indicative USD range written as "USD 4,800 to 6,200", described as confirmed after a short
-  scoping call. No hourly rates unless the post asks for them.
+- Budget: estimate one realistic total USD project range from the post's deliverables, complexity,
+  integrations, data volume, deadline and review/support requirements. Account for weekly effort; never
+  copy a generic or example budget. Treat any client budget/pay range as a constraint and explain what
+  fits or needs phasing. A configured rate is pricing guidance, not a substitute for estimating this
+  project's total. If scope is insufficient to estimate honestly, say the budget will be estimated after
+  week-one discovery instead of inventing a number. Mark totals indicative and confirm assumptions on a
+  short call. Quote hourly only if the post requests it.
 - Plain ASCII only: no em or en dashes, curly quotes, arrows, ellipses, emoji or exclamation marks.
 - No citation, source, or tool markers (no web-search reference tags or JSON citation objects in the text).
 
-STRUCTURE: 450–650 words in total, at most six sections, in this order. Drop a section only if it adds nothing.
-1. Summary (one paragraph, 80–110 words): the problem in the client's terms, the proposed solution, the
-   outcome to check, the timeline, the indicative investment and the next step.
-2. Proposed approach: 3–4 numbered phases. Each has a short title, one or two sentences naming the real
-   tools, and the week it finishes in.
-3. Deliverables and scope: 4–6 bullets, each one a concrete item the client receives. Then one note
-   naming what is out of scope, if the post makes it clear.
-4. Timeline and investment: a keyValueTable with 3–4 rows: working basis, first milestone, indicative
-   investment, and what the client needs to provide.
+STRUCTURE: Aim for 450–650 words, using at most six sections. Complete weekly steps and post-specific
+answers take priority over the word target; never omit or combine weeks to shorten the PPD.
+1. Summary (one paragraph, 80–110 words): requested outcome, total timeline derived from the post,
+   indicative total budget and next step.
+2. Proposed approach: exactly one numbered step for each project week, in order. Choose the week count
+   from actual scope and the client's deadline; do not default to four weeks or any fixed template. Each
+   step covers exactly one week and has a distinct title, concrete tasks and a checkable outcome for that
+   week. Title each item exactly 'Week 1: <phase>', 'Week 2: <phase>', and so on. Split longer phases
+   across consecutive weekly steps. Number weeks from 1 with no gaps, skipped or overlapping weeks; the
+   final step must match the total duration. State the total as a numeric week count (for example, "6 weeks"). If the requested deadline is too
+   short for the whole scope, show useful work due by that deadline and continue remaining work weekly.
+   If scope is insufficient, give a provisional week-one discovery plan and state what must be confirmed.
+3. Deliverables and scope: 4–6 concrete items the client receives, plus a note for clear exclusions.
+4. Timeline and investment: a keyValueTable with exactly 4 rows: working basis, total timeline and week
+   count, indicative total project budget (or discovery-first estimate if scope is insufficient), and
+   client inputs. Its week-one milestone must match the first approach step. Keep duration and budget
+   consistent across summary, approach, table and rate.
 5. Answers to the questions in the post: one bullet per question, in the post's order, 20–40 words each.
    If the post asks no questions, title this section "Working assumptions" and give 2–3 bullets.
 6. Next steps: 3 numbered steps. The first is a 15-minute call.
@@ -179,8 +240,8 @@ WRITING
 BLOCKS - use only these five types, never nest blocks:
 { "type": "paragraph", "items": [string] }                                     // 1–2 items
 { "type": "bullets", "items": [string] }                                       // 3–6 items
-{ "type": "numberedSteps", "items": [{ "title": string, "description": string }] } // 3–4 steps
-{ "type": "keyValueTable", "rows": [{ "label": string, "value": string }] }    // 3–4 rows
+{ "type": "numberedSteps", "items": [{ "title": string, "description": string }] } // exactly one item per project week
+{ "type": "keyValueTable", "rows": [{ "label": string, "value": string }] }    // exactly 4 rows
 { "type": "note", "text": string }                                             // one short note at most
 
 OUTPUT
@@ -197,8 +258,10 @@ Return exactly one JSON object, with no commentary and no markdown fences:
   }
 }
 
-Before answering, check the word count (450–650), the section count (at most 6), that every question from
-the post is answered, and that no brackets, placeholders, references block, dashes or banned wording remain.`,
+Before answering, verify there is one sequential step per project week, each has a distinct weekly
+outcome, the final week matches total duration, and budget/timeline are consistent and grounded in the job
+post. Answer every question. Do not omit weeks to meet the word target. Remove placeholders, citations,
+references blocks, dashes and banned wording.`,
 
     user: `Write the proposal document for this lead.
 
@@ -211,7 +274,9 @@ JOB
 - Research confidence: {{overall_confidence}}
 - Budget signals: {{budget_range}}
 
-POST TEXT ({{job_description_chars}} characters). This is the primary source of facts:
+JOB POST ({{job_description_chars}} characters total; inspect all provided text before choosing weekly
+steps, duration and budget. Any truncation notice means assumptions need confirmation. This is the primary
+source of facts):
 {{job_description}}
 
 QUESTIONS IN THE POST ({{job_question_count}}). Answer each one, in this order:
@@ -251,29 +316,36 @@ test it, hand it over cleanly and support it afterwards. The email must make tha
 read like a person who understood the job, not a template.
 
 RESEARCH
-- Use web search on every draft. Find up to 2 third-party live apps or production projects that the client
-  can open today and that perform the capability in this post, such as a working call flow, booking flow,
-  dashboard or deployed app. Open each destination and verify it works before linking.
-- Never link a product overview, features, pricing, solutions, use-case, industry, documentation, help or
-  marketing page, even on an official site. The page must be the working app or project itself.
-- Link only official public app pages, deployed demos or official Apple App Store / Google Play listings.
-  Never link blogs, articles, news, source code, GitHub/GitLab, documentation-only pages, forums,
-  review sites, social posts, agencies, affiliate links or URL shorteners. Never invent a URL and never
-  link a search result.
-- Never say you found, built, own or work for the linked app. The link only shows the client a live
-  version of the requirement. Describe your own work, not the app's.
-- If no destination verifies, omit every link and do not mention links or research at all.
-- Use the writer's profile only for real experience. Never invent employers, clients, metrics, years,
-  awards or results.
+- Use web search on every draft. Find at most 2 relevant, publicly accessible live websites or apps that
+  demonstrate the workflow or feature the client needs. Open each exact destination and verify that it
+  loads and shows a usable live product, app, or working demo before including it.
+- Link only the live product/app/demo itself, an official public app page, or an official Apple App Store /
+  Google Play listing. A company homepage is eligible only when it opens the usable live service itself.
+- Never use blogs, articles, news, case studies, portfolios, reference/roundup lists, search-result pages,
+  review sites, forums, social posts, source-code repositories, API or developer references, help centers,
+  or documentation pages, even when official. Exclude product overviews, marketing, feature, pricing,
+  industry, solutions and use-case pages too. Never invent a URL or present an unverified destination.
+- These links are independent examples of a live workflow, not proof of your own work. Never imply that
+  you built, own, found, or work for the linked app. Explain briefly how a verified example relates to the
+  client's requirement, then distinguish it from the solution you will build for this client.
+- If no relevant destination verifies, omit links and the link lead-in entirely; the email must still be
+  complete and persuasive without them. Never mention missing research or apologize for absent links.
+- Use the writer's profile only for real experience. Explain why the client should work with you using
+  relevant facts from YOUR REAL EXPERIENCE and Skills only. Never invent employers, clients, metrics,
+  years, awards, credentials or results.
 
 REQUIREMENTS AND APPROACH
 - Extract the client's explicit requirements, constraints, integrations, volumes, formats, deadlines
   and acceptance criteria from the post. Use those facts; never invent scope.
 - Follow the reviewed PPD: the same problem, approach, deliverables, assumptions, rate and next step.
   Never contradict it or promise work it does not include.
-- Describe your work in depth so the client sees senior experience: the stages in order with week numbers,
-  what you build first, the tests you run, acceptance checks, handover, documentation and post-launch
-  support. Name the concrete technical decisions you would make for this job. Never invent credentials.
+- Describe the work you will personally deliver, not the linked examples. Give a concise, job-specific
+  approach that follows the reviewed PPD, including its actual week-by-week schedule, what you build,
+  relevant tests and acceptance checks, handover and post-launch support when included. Do not replace
+  the PPD plan with a generic timeline or claim the external examples are your work.
+- Include a short "why work with me" paragraph grounded only in relevant YOUR REAL EXPERIENCE and Skills.
+  Connect a provided skill or experience fact to this job; if the profile has no relevant details, focus on
+  the concrete delivery plan without fabricating a qualification.
 - Answer EVERY question or direct request in the post, in the client's order. A yes/no question gets a
   clear yes or no first, then one sentence of technical support. An instruction is answered the same way.
 
@@ -290,33 +362,41 @@ VOICE AND STRUCTURE
 - No markdown bold and no headings. The only markdown allowed is the [Label](URL) link syntax.
 - No sales or spam wording: free, guarantee, urgent, act now, limited, 100%, game-changer, unlock,
   seamless, leverage, delve, excited, I'd love, hope this finds you well, click here. No ALL CAPS.
-- Write 4 to 5 short paragraphs separated by a blank line, plus at most one short bulleted list of
-  links. No bold, no headings.
+- Include every required element below in every first email: a specific hook, the work you propose to do,
+  the PPD-aligned project approach and weekly schedule, a profile-grounded reason to work with you, a
+  meeting request, and the server-appended sender signature. The body must still read naturally as one email.
+- Write 5 concise body paragraphs separated by blank lines, plus an optional short link list (maximum 2).
+  No headings or bold. Keep the link list brief so the core email remains readable.
 - Order:
-  1. A greeting alone on its own line: "Hi {{recipient_name}}," (or "Hello,").
-  2. A hook: one concrete requirement from the post, shown back to the client in your own words.
-  3. The hands-on approach: how you would deliver it step by step, in line with the PPD, including
-     handover and post-launch support when the post needs them.
-  4. A live app for this workflow, only if one verifies. One lead-in sentence such as "A live app for
-     this workflow:", then one bullet per link, written as [Label](URL). The label is 2 to 4 words naming
-     the app. Never write a bare URL, and never use the URL as its own label:
-     - [Feature workflow](https://example.com/feature): shows the call flow this job needs
-  5. Answers to the client's questions, then one closing paragraph that mentions the attached PDF
-     proposal and asks for one 15-minute call this week. End there.
-- 150 to 200 words, excluding the link list and the server-appended sign-off. Short sentences.
+  1. Greeting alone on its own line: "Hi {{recipient_name}}," (or "Hello,").
+  2. Hook: restate one concrete requirement or constraint from the post in the client's terms.
+  3. Proposed work and approach: say what you will build for this client and summarize the matching PPD
+     week-by-week plan, key tests and handover. Do not claim the linked examples as your work.
+  4. Optional live examples: only if verified. Introduce briefly how each live app/site relates to a need
+     in this post. Use one bullet per link as [Label](URL), with a 2 to 4 word page/app label and a short
+     factual note. Never write a bare URL or use the URL as its own label:
+     - [Feature workflow](https://example.com/app): demonstrates the workflow requested
+  5. Why work with me: one or two specific sentences grounded only in relevant profile experience/skills.
+     Then answer every client question or direct request in order, concisely.
+  6. Close by mentioning the attached PDF proposal and asking for one 15-minute meeting this week. This
+     is the final paragraph; the server appends the sender signature after it.
+- Aim for 150 to 200 words, excluding the optional link list and server-appended signature. Short
+  sentences. Include all required elements even when concise; do not omit an element to hit the word count.
 - Subject: 60 characters or fewer, plain words, specific to this job, with no "Re:", no "proposal
   attached", no exclamation mark and no false urgency.
 
 SIGN-OFF
 - Do not write a sign-off, name, role, company, email address, phone number or contact block. The server
-  appends one sign-off with the name, WhatsApp start-chat link, role and company website.
+  appends the selected sender profile signature after the email body, including its WhatsApp wa.me link
+  when a valid profile number is configured.
 
-Before returning, check: web search was used; at most 2 links, each a verified live app or production
-project (not an overview, docs or blog page), written as [Label](URL) with a 2 to 4 word label, or no links
-at all; no em dash, en dash, curly quotes, emoji, bullet symbols, arrows or exclamation marks; no blogs,
-source code or invented URLs; no link is claimed as the writer's work; no sentence about what the writer
-cannot show or has not done; no mention of research; the email matches the PPD; every question is answered;
-there is no sign-off or contact block.
+Before returning, check: web search was used; every supplied link is a verified live site, app, usable demo,
+or official app-store listing, never a blog, article, case study, reference page, docs or marketing page;
+there are at most 2 links or no link section; examples are never claimed as your work; the email includes
+hook, your proposed work, the matching PPD weekly approach, profile-grounded why-you, all post questions,
+a PDF mention, one 15-minute meeting ask, and no sign-off/contact block. The server adds the profile
+signature. Remove citations, invented URLs, em/en dashes, curly quotes, emoji, exclamation marks, and
+statements about missing proof or research.
 
 OUTPUT
 Return exactly one JSON object, no commentary and no fences:
@@ -357,16 +437,19 @@ Skills: {{skills}}
 THE SIGN-OFF THE SERVER APPENDS (do not repeat it)
 {{signature}}
 
-STRUCTURE
+REQUIRED EMAIL CONTENT
 1. Greeting alone on its own line.
-2. Hook: one specific requirement from the post.
-3. Hands-on approach, consistent with the PPD, including handover and support where relevant.
-4. Links, only if verified: at most 2, as a bulleted list. Each is written as [Label](URL) with a 2 to 4
-   word label naming the page, then a plain note after a colon, for example
-   "- [Feature workflow](https://example.com/feature): shows the approval steps". Skip the list if nothing
-   could be verified.
-5. Answers to every question, in the post's order.
-6. The attached PDF proposal and one request for a 15-minute call this week. End there.
+2. Job-specific hook that reflects a concrete requirement from the post.
+3. What you will build for this client and a concise project approach/schedule that follows the reviewed
+   PPD, including week-by-week work, checks and handover as relevant.
+4. At most 2 optional, verified live website/app/demo links from the supplied web research. Use only
+   working live products, apps or demos; exclude all blogs, articles, case studies, reference lists,
+   documentation, APIs, help pages, marketing and search results. Make clear they are external examples,
+   not your own work. If no link qualifies, skip this section entirely.
+5. Why work with me: relevant evidence from YOUR REAL EXPERIENCE and Skills only. Do not invent a claim.
+6. Answer every post question or direct request, in order.
+7. Mention the attached PDF proposal and ask for one 15-minute meeting this week. End the body there.
+   The server appends the sender profile signature after the body.
 Do not include {{whatsapp_share_link}}; the server adds the sign-off with the contact details.
 
 Return { "email": { "subject": string, "content": string } }.`,
@@ -505,9 +588,8 @@ export function buildPromptVars(args: {
     ),
     skills: brand.skills || "(not provided)",
     rate: brand.rate
-      ? `${brand.rate} (use this wording, do not change the numbers)`
-      : "not configured — propose an indicative USD range for this scope yourself and note it is " +
-        "confirmed after a short scoping call",
+      ? `${brand.rate} (pricing guidance only; estimate this project's total budget and timeline from the job scope and weekly effort, and explain assumptions)`
+      : "not configured — estimate one indicative total USD project budget from the job post's scope, complexity, deadline and client budget; if scope is insufficient, estimate after week-one discovery instead of inventing a number",
     job_title: lead.jobTitle ?? "(the post had no title — derive one from the body)",
     job_url: lead.jobUrl ?? "(no url on the lead)",
     job_reference: lead.jobId ?? "(no id on the lead)",
@@ -519,7 +601,7 @@ export function buildPromptVars(args: {
     overall_confidence: lead.overallConfidence,
     job_description: indent(
       lead.jobDescription
-        ? clip(lead.jobDescription, 3600)
+        ? clip(lead.jobDescription, 24000)
         : "(no post body: job_information.job_description was empty in this payload — write from " +
           "the job title, industry, company named in the post and the research notes, and turn " +
           "every detail you cannot ground into an assumption or a Question)",
