@@ -288,8 +288,70 @@ export function sanitizePpd(raw: unknown, ctx: ProposalContext): ProposalPpd {
   );
 }
 
+/**
+ * Remove ChatGPT web-search citation markers that leak into model text, e.g.
+ * "\ue200genui\ue202{"citation":{"ref":"turn691130918view0"}}". Applied to every
+ * string in the model output before sanitising.
+ */
+function stripCitationObjects(value: string): string {
+  const citationKey = /\\?["']citation\\?["']\s*:/gi;
+  let output = "";
+  let cursor = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = citationKey.exec(value))) {
+    let start = match.index - 1;
+    while (start >= cursor && /[\\\s]/.test(value[start] ?? "")) start -= 1;
+    if (start < cursor || value[start] !== "{") continue;
+
+    let depth = 0;
+    let inString = false;
+    let escaped = false;
+    let end = -1;
+    for (let index = start; index < value.length; index += 1) {
+      const char = value[index];
+      if (inString) {
+        if (escaped) escaped = false;
+        else if (char === "\\") escaped = true;
+        else if (char === '"') inString = false;
+        continue;
+      }
+      if (char === '"') inString = true;
+      else if (char === "{") depth += 1;
+      else if (char === "}" && --depth === 0) {
+        end = index;
+        break;
+      }
+    }
+    if (end < 0) continue;
+    output += value.slice(cursor, start);
+    cursor = end + 1;
+    citationKey.lastIndex = cursor;
+  }
+
+  return output + value.slice(cursor);
+}
+
+function scrubModelArtifacts(value: unknown): unknown {
+  if (typeof value === "string") {
+    return stripCitationObjects(value
+      .replace(/\\u[eE]20[0-2]/g, "")
+      .replace(/[\ue000-\uf8ff]/g, "")
+      .replace(/\bgenui\b/gi, ""));
+  }
+  if (Array.isArray(value)) return value.map(scrubModelArtifacts);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value)
+        .filter(([key]) => !/^citation$/i.test(key))
+        .map(([key, item]) => [key, scrubModelArtifacts(item)]),
+    );
+  }
+  return value;
+}
+
 function sanitizePpdInner(raw: unknown, ctx: ProposalContext): ProposalPpd {
-  const obj = record(raw);
+  const obj = record(scrubModelArtifacts(raw));
   const ppdRaw = record(
     pick(obj, ["ppd", "proposal", "document", "professional_proposal"]) ?? obj,
   );
@@ -371,7 +433,7 @@ const SALUTATION = /^(best regards|kind regards|warm regards|regards|thanks( you
  * the detailed post." in the first paragraph survives. Trailing blank lines are
  * removed so the block always sits one line below the ask.
  */
-function withSignature(content: string, signature: string[]): string {
+function stripSignoff(content: string): string {
   const lines = content.replace(/\r\n/g, "\n").split("\n");
   const from = Math.max(0, lines.length - 7);
   let cut = lines.length;
@@ -390,8 +452,7 @@ function withSignature(content: string, signature: string[]): string {
   // Some models append "Best," to the final sentence instead of putting it on
   // its own line; remove that inline sign-off before adding our one canonical one.
   body = body.replace(/[\s,;:—-]+(?:best regards|kind regards|warm regards|regards|thanks|thank you|sincerely|cheers|best)[,!:.]?\s*$/i, "").trimEnd();
-  if (!signature.length) return body;
-  return `${body}\n\n${signature.map((line) => line.trim()).filter(Boolean).join("\n")}`;
+  return body;
 }
 
 /** Model output → the outreach email (plain text, short subject). */
@@ -405,6 +466,7 @@ export function sanitizeEmail(
         role: ctx.sender.title,
         company: ctx.sender.company,
         website: ctx.sender.website,
+        whatsapp: ctx.sender.whatsapp,
       })
     : ctx.includeWhatsappContact
       ? (() => {
@@ -436,7 +498,7 @@ export function sanitizeEmail(
         email: ctx.sender.senderEmail,
       }
     : identityFromSignature(signature);
-  return bracketIdentity.run(identity, () => sanitizeEmailInner(raw, ctx, signature));
+  return bracketIdentity.run(identity, () => sanitizeEmailInner(raw, ctx));
 }
 
 /**
@@ -494,9 +556,8 @@ function removeGapSentences(body: string): string {
 function sanitizeEmailInner(
   raw: unknown,
   ctx: EmailContext,
-  signature: string[],
 ): { subject: string; content: string } {
-  const obj = record(raw);
+  const obj = record(scrubModelArtifacts(raw));
   const emailRaw = record(pick(obj, ["email", "outreach_email", "email_draft"]) ?? obj);
   const ppd = ctx.ppd ?? null;
 
@@ -516,7 +577,7 @@ function sanitizeEmailInner(
         .join("\n\n")}\n\nFull proposal attached as a PDF. Are you open to a quick 15-minute call this week?`
     : `I would like to help with ${ctx.jobTitle || "this project"}. Full proposal attached as a PDF. Are you open to a quick 15-minute call this week?`;
 
-  const budget = Math.max(600, MAX.emailContent - signature.reduce((n, l) => n + l.length + 1, 2));
+  const budget = Math.max(600, MAX.emailContent);
   const rawBody = pick(emailRaw, ["content", "body", "text", "email_content"]) ?? fallbackBody;
   const bodyWithLinkTokens = typeof rawBody === "string"
     ? rawBody.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (_match, label: string, url: string) =>
@@ -558,7 +619,7 @@ function sanitizeEmailInner(
   body = removeModelSignoff(body);
   body = formatEmailParagraphs(body);
 
-  const content = plainEmailText(withSignature(body, signature));
+  const content = plainEmailText(stripSignoff(body));
 
   const parsed = z
     .object({ subject: z.string().min(1), content: z.string().min(1) })

@@ -34,6 +34,7 @@ export function brandFromSender(account: SenderAccountDto | null): ProposalBrand
     role: title,
     company,
     website,
+    whatsapp,
   });
 
   return {

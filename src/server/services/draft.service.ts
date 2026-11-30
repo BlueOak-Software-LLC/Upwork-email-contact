@@ -58,7 +58,7 @@ export async function createDraftForProposal({
   }
 
   const sender = brandFromSender(account);
-  const body = withSignature(proposal.email_content, sender.signature.join("\n"), sender.senderEmail);
+  const body = withSignature(proposal.email_content, null, sender.senderEmail);
 
   // Idempotent: re-running generation refreshes the existing draft instead of
   // creating a second one for the same proposal version.
@@ -148,7 +148,7 @@ export async function createFollowUpDraft({
   }
 
   const sender = brandFromSender(account);
-  const body = withSignature(bodyText, sender.signature.join("\n"), sender.senderEmail);
+  const body = withSignature(bodyText, null, sender.senderEmail);
   const draft = await draftsRepo.create({
     leadId: proposal.lead_id,
     leadContactId,
@@ -303,7 +303,7 @@ export async function sendDraft(
   draftId: string,
   opts: { senderAccountId?: string; attachPdf?: boolean } = {},
 ) {
-  let draft = await draftsRepo.byId(draftId);
+  const draft = await draftsRepo.byId(draftId);
   // Follow-ups continue an existing thread; only the first email attaches the
   // proposal PDF by default. An explicit attachPdf still wins for either.
   const attachPdf = opts.attachPdf ?? draft.purpose !== "follow_up";
@@ -321,17 +321,12 @@ export async function sendDraft(
   }
 
   const account = await senderAccountsRepo.getPublic(accountId);
-  const canonicalBody = withSignature(
+  // The signature is added to the outgoing message only; the stored draft keeps the body.
+  const outgoingText = withSignature(
     draft.body_text,
     brandFromSender(account).signature.join("\n"),
     account.from_email,
   );
-  if (canonicalBody !== draft.body_text) {
-    draft = await draftsRepo.update(draft.id, {
-      body_text: canonicalBody,
-      body_html: textToHtml(canonicalBody),
-    });
-  }
   const sentToday = await draftsRepo.pendingForSenderToday(accountId);
   if (sentToday >= account.daily_limit) {
     throw ApiError.rateLimited(3600);
@@ -372,8 +367,8 @@ export async function sendDraft(
       {
         to: draft.to_email,
         subject: draft.subject,
-        text: draft.body_text,
-        ...(draft.body_html ? { html: draft.body_html } : {}),
+        text: outgoingText,
+        html: textToHtml(outgoingText),
         senderAccountId: accountId,
         ...(Object.keys(threadHeaders).length ? { headers: threadHeaders } : {}),
         ...(finalAttachments.length ? { attachments: finalAttachments } : {}),

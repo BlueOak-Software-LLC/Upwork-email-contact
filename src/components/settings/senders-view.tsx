@@ -95,6 +95,7 @@ export function SendersView() {
     role: form.roleTitle,
     company: form.companyName,
     website: form.website,
+    whatsapp: form.whatsapp,
   }).join("\n");
 
   const set = (key: keyof typeof form) => (
@@ -402,7 +403,7 @@ export function SendersView() {
             <Field label="Phone" hint="proposal document only; never shown in email signature">
               <Input value={form.phone} onChange={set("phone")} placeholder="+84 ..." />
             </Field>
-            <Field label="WhatsApp" hint="Email uses the configured company start-chat link">
+            <Field label="WhatsApp" hint="Email builds a wa.me link from this profile's phone number">
               <Input
                 value={form.whatsapp}
                 onChange={set("whatsapp")}

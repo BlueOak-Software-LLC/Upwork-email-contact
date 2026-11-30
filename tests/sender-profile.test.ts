@@ -34,21 +34,22 @@ describe("sender account validation", () => {
 });
 
 describe("canonical email signature", () => {
-  it("uses the requested four-line format with one linked website and no sender mailbox", () => {
+  it("uses only the sender profile WhatsApp number as a digits-only wa.me link", () => {
     expect(emailSignatureLines({
       name: "Luan Le",
       role: "Senior Software Engineer",
       company: "Luan Labs",
       website: "https://luanle.dev/",
+      whatsapp: "https://wa.me/84 (90) 123-4567?text=hello",
     })).toEqual([
       "Best Regards,",
       "Luan Le",
-      "WhatsApp: [+84 36 642 5800](https://wa.me/84366425800)",
+      "WhatsApp: [+84901234567](https://wa.me/84901234567)",
       "Senior Software Engineer | [Luan Labs](https://luanle.dev)",
     ]);
   });
 
-  it("validates a website before including it in the linked company line", () => {
+  it("does not invent a WhatsApp link when the profile has no number", () => {
     expect(emailSignatureLines({
       name: "Luan Le",
       role: "Engineer",
@@ -57,7 +58,6 @@ describe("canonical email signature", () => {
     })).toEqual([
       "Best Regards,",
       "Luan Le",
-      "WhatsApp: [+84 36 642 5800](https://wa.me/84366425800)",
       "Engineer | Luan Labs",
     ]);
   });

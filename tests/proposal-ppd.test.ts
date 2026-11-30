@@ -89,6 +89,25 @@ describe("sanitizePpd · sender identity", () => {
     expect(ppd.closing).toBe(DEFAULT_PPD_CLOSING);
   });
 
+  it("removes ChatGPT citation markers from PPD content", () => {
+    const ppd = sanitizePpd({
+      sections: [{
+        title: "Approach",
+        blocks: [{
+          type: "paragraph",
+          items: [
+            String.raw`The workflow stays simple. \ue200genui\ue202{"citation":{"ref":"turn691130918view0"}}`,
+            `The handoff is clear. \uE200genui\uE202{"citation":{"ref":"turn691130918view1"}}`,
+          ],
+        }],
+      }],
+    }, context());
+    const text = JSON.stringify(ppd);
+    expect(text).toContain("The workflow stays simple.");
+    expect(text).toContain("The handoff is clear.");
+    expect(text).not.toMatch(/genui|citation|turn691130918view|\\\\u[eE]20[0-2]/i);
+  });
+
   it("caps runaway sections before layout", () => {
     expect(DOC_WORD_TARGET.max).toBeLessThanOrEqual(900);
     const sections = Array.from({ length: 8 }, (_, index) => ({
@@ -163,11 +182,12 @@ describe("sanitizeEmail · product links", () => {
       senderEmail: "luan@example.com",
       website: "https://luanle.dev",
       company: "Luan Labs",
+      whatsapp: "+84 90 123 4567",
     },
     signature: [
       "Best Regards,",
       "Luan Le",
-      "WhatsApp: [+84 36 642 5800](https://wa.me/84366425800)",
+      "WhatsApp: [+84901234567](https://wa.me/84901234567)",
       "Senior Software Engineer | [Luan Labs](https://luanle.dev)",
     ],
     includeWhatsappContact: true,
@@ -195,7 +215,19 @@ describe("sanitizeEmail · product links", () => {
     expect(email).not.toHaveProperty("similarProducts");
   });
 
-  it("preserves bold and inline product links, and adds the requested WhatsApp contact", () => {
+  it("removes citation markers and citation objects from email subjects and bodies", () => {
+    const email = sanitizeEmail({
+      email: {
+        subject: String.raw`Support routing \ue200genui\ue202{"citation":{"ref":"turn691130918view0"}}`,
+        content: `Hi team,\n\nI would map the workflow and validate each handoff. ${String.raw`\ue200genui\ue202{"citation":{"ref":"turn691130918view0"}}`}`,
+      },
+    }, emailContext);
+    expect(email.subject).toContain("Support routing");
+    expect(email.subject).not.toMatch(/genui|citation|turn691130918view/i);
+    expect(email.content).not.toMatch(/genui|citation|turn691130918view|\\\\u[eE]20[0-2]/i);
+  });
+
+  it("preserves bold and inline product links without storing a signature", () => {
     const email = sanitizeEmail(
       {
         email: {
@@ -207,7 +239,8 @@ describe("sanitizeEmail · product links", () => {
     );
     expect(email.content).toContain("**Approach:**");
     expect(email.content).toContain("[Linear](https://linear.app)");
-    expect(email.content).toContain("https://wa.me/84366425800");
+    expect(email.content).not.toContain("wa.me");
+    expect(email.content).not.toContain("Best Regards,");
   });
 
   it("keeps a bulleted link list as list items and shows each URL once in HTML and text", () => {
@@ -240,7 +273,7 @@ describe("sanitizeEmail · product links", () => {
     expect(text).toContain("- linear.app (https://linear.app)");
   });
 
-  it("keeps paragraphs readable and replaces model closings/contact details with one canonical signature", () => {
+  it("keeps the saved email body clean and strips model sign-offs and contact details", () => {
     const email = sanitizeEmail(
       {
         email: {
@@ -266,11 +299,9 @@ describe("sanitizeEmail · product links", () => {
     expect(email.content).toContain("rules first.\n\nThen I would");
     expect(email.content).toContain("team.\n\nThe reviewed proposal");
     expect(email.content).not.toContain("luan@example.com");
-    expect(email.content.match(/Best Regards,/g)).toHaveLength(1);
-    expect(email.content).toContain("WhatsApp: [+84 36 642 5800](https://wa.me/84366425800)");
-    expect(email.content).toContain("Senior Software Engineer | [Luan Labs](https://luanle.dev)");
-    expect(email.content).not.toContain("luan@example.com");
-    expect(email.content.match(/Best Regards,/g)).toHaveLength(1);
+    expect(email.content).not.toContain("Best Regards,");
+    expect(email.content).not.toContain("Luan Le");
+    expect(email.content).not.toContain("wa.me");
   });
 
   it("keeps an allowed reference link inline and returns exactly subject/content", () => {
@@ -285,7 +316,7 @@ describe("sanitizeEmail · product links", () => {
       emailContext,
     );
     expect(email.content).toContain("https://linear.app");
-    expect(email.content).toContain("https://wa.me/84366425800");
+    expect(email.content).not.toContain("wa.me");
     expect(Object.keys(email).sort()).toEqual(["content", "subject"]);
   });
 
@@ -302,7 +333,7 @@ describe("sanitizeEmail · product links", () => {
     expect(email.content).not.toContain("github.com");
     expect(email.content).not.toContain("docs.linear.app");
     expect(email.content).not.toContain("linear.app/blog");
-    expect(email.content).toContain("https://wa.me/84366425800");
+    expect(email.content).not.toContain("wa.me");
   });
 
   it("does not start a fresh email subject with Re:", () => {

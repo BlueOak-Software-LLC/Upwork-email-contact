@@ -1,5 +1,5 @@
 import type { NormalizedContact, NormalizedLead, ProposalPpd } from "@/types/lead";
-import { emailSignatureLines } from "@/lib/email-signature";
+import { emailSignatureLines, whatsappLink } from "@/lib/email-signature";
 
 /**
  * The PPD, email and follow-up prompts, as **editable templates**.
@@ -152,6 +152,7 @@ RULES
 - Price: one indicative USD range written as "USD 4,800 to 6,200", described as confirmed after a short
   scoping call. No hourly rates unless the post asks for them.
 - Plain ASCII only: no em or en dashes, curly quotes, arrows, ellipses, emoji or exclamation marks.
+- No citation, source, or tool markers (no web-search reference tags or JSON citation objects in the text).
 
 STRUCTURE: 450–650 words in total, at most six sections, in this order. Drop a section only if it adds nothing.
 1. Summary (one paragraph, 80–110 words): the problem in the client's terms, the proposed solution, the
@@ -280,6 +281,7 @@ VOICE AND STRUCTURE
 - Write like a real person who read the post and is replying to it: plain, specific and short.
   Confident without hype or false promises. Use real details from the post, not generic praise.
 - Plain ASCII punctuation only: straight quotes, hyphens, commas, periods and question marks.
+- No citation, source, or tool markers (no web-search reference tags or JSON citation objects in the text).
   Never use em dashes, en dashes, curly quotes, bullet symbols, arrows, ellipsis characters,
   emoji or other symbols. Never use exclamation marks.
 - Never write about what you cannot show, prove, provide or have not done. Ban phrases such as "I cannot",
@@ -475,6 +477,7 @@ export function buildPromptVars(args: {
   const contactLine = emailSignatureLines({
     company: brand.company,
     website: brand.website,
+    whatsapp: brand.whatsapp,
   }).slice(1).join(" · ");
   const vars: Record<string, string> = {
     language,
@@ -492,7 +495,7 @@ export function buildPromptVars(args: {
     sender_email: brand.senderEmail,
     sender_phone: brand.phone || "(not provided)",
     sender_whatsapp: brand.whatsapp || "(not provided)",
-    whatsapp_share_link: "https://wa.me/84366425800",
+    whatsapp_share_link: whatsappLink(brand.whatsapp)?.url ?? "(not provided)",
     sender_linkedin: brand.linkedin || "(not provided)",
     sender_location: brand.location || "(not provided)",
     sender_contact: contactLine || "(not provided)",

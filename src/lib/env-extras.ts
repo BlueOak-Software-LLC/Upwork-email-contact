@@ -33,7 +33,7 @@ export function brandConfig() {
     experience: "",
     skills: "",
     rate: env.PROPOSAL_RATE,
-    /** Canonical plain-text email sign-off. Appended server-side, never by the model. */
+    /** Canonical plain-text email sign-off. Added only when sending, never stored in drafts. */
     signature: signatureLines({
       website: env.PROPOSAL_WEBSITE,
       preparedBy,
