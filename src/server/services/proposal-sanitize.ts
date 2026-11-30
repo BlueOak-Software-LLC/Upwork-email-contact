@@ -509,6 +509,9 @@ export function sanitizeEmail(
  */
 export function plainEmailText(value: string): string {
   return value
+    .replace(/&#(?:x0*20|0*32);|&nbsp;/gi, " ")
+    .replace(/\\r\\n|\\n|\\r/g, "\n")
+    .replace(/\\/g, "")
     .replace(/[\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]/g, " ")
     .replace(/\s*\u2014\s*/g, ", ")
     .replace(/\s*[\u2012\u2013]\s*/g, "-")
@@ -520,6 +523,7 @@ export function plainEmailText(value: string): string {
     .replace(/[^\x00-\x7F\p{L}\p{N}\p{M}\p{Sc}]/gu, "")
     .replace(/!+(?![^(]*\))/g, ".")
     .replace(/[ \t]{2,}/g, " ")
+    .replace(/^[ \t]+|[ \t]+$/gm, "")
     .replace(/ +([,.;:?])/g, "$1")
     .replace(/,\s*,/g, ",");
 }
@@ -583,7 +587,11 @@ function sanitizeEmailInner(
   const budget = Math.max(600, MAX.emailContent);
   const rawBody = pick(emailRaw, ["content", "body", "text", "email_content"]) ?? fallbackBody;
   const bodyWithLinkTokens = typeof rawBody === "string"
-    ? rawBody.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (_match, label: string, url: string) =>
+    ? rawBody
+        .replace(/&#(?:x0*20|0*32);|&nbsp;/gi, " ")
+        .replace(/\\r\\n|\\n|\\r/g, "\n")
+        .replace(/\\/g, "")
+        .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (_match, label: string, url: string) =>
         `EMAILLINKTOKEN${Buffer.from(JSON.stringify([label, url])).toString("base64url")}ENDTOKEN`,
       )
     : rawBody;

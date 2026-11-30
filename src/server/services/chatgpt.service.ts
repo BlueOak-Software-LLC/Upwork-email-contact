@@ -726,10 +726,16 @@ async function resolveProposal(leadId: string, proposalId?: string | null) {
  * balanced object, respecting braces inside strings, and parse that.
  */
 export function parseModelJson(text: string): unknown {
-  const cleaned = text
-    .replace(/^\s*```(?:json)?\s*/i, "")
-    .replace(/\s*```\s*$/i, "")
-    .trim();
+  const cleaned = repairModelJsonEscapes(
+    text
+      .replace(/^\s*```(?:json)?\s*/i, "")
+      .replace(/\s*```\s*$/i, "")
+      .replace(/&#(?:x0*20|0*32);|&nbsp;/gi, " ")
+      // Some copied answers add a backslash as a physical line continuation.
+      // Remove that marker without touching JSON's literal \\n escape.
+      .replace(/\\(?=\r?\n)/g, "")
+      .trim(),
+  );
   const attempts = [cleaned];
   // A short preamble can itself contain a brace (for example "{JSON} below").
   // Try each opening brace until one yields a complete, parseable object.
@@ -751,6 +757,47 @@ export function parseModelJson(text: string): unknown {
   throw ApiError.badRequest(
     "ChatGPT did not return a JSON answer. Ask it to answer with the requested JSON object, then paste that here.",
   );
+}
+
+/** Remove invalid JSON backslashes from copied model output, preserving valid escapes such as \\n and \\\". */
+function repairModelJsonEscapes(text: string): string {
+  let output = "";
+  let inString = false;
+  for (let index = 0; index < text.length; index += 1) {
+    const char = text[index] ?? "";
+    if (!inString) {
+      if (char === '"') inString = true;
+      // Backslashes outside JSON strings are never valid JSON syntax.
+      else if (char === "\\") continue;
+      output += char;
+      continue;
+    }
+
+    if (char === '"') {
+      inString = false;
+      output += char;
+      continue;
+    }
+    if (char !== "\\") {
+      output += char;
+      continue;
+    }
+
+    const next = text[index + 1] ?? "";
+    if ('"\\/bfnrt'.includes(next)) {
+      output += char + next;
+      index += 1;
+      continue;
+    }
+    if (next === "u" && /^[\da-f]{4}$/i.test(text.slice(index + 2, index + 6))) {
+      output += text.slice(index, index + 6);
+      index += 5;
+      continue;
+    }
+    // Markdown escapes such as \\( and malformed URL escapes such as https\\://
+    // are presentation noise; keep the character and discard only the slash.
+  }
+  return output;
 }
 
 function balancedEnd(text: string, start: number): number {

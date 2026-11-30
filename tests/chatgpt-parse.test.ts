@@ -19,6 +19,22 @@ describe("parseModelJson", () => {
     });
   });
 
+  it("repairs copied answers with HTML spaces and stray markdown backslashes", () => {
+    const answer = String.raw`{\
+&#x20; "email": {\
+&#x20;   "subject": "AI Ball Tracking",\
+&#x20;   "content": "Hi there,Yes, I can build the video analysis.\n- [PB Vision App]\(https\://apps.apple.com/us/app/pb-vision/id6467020610): live example."\
+&#x20; }\
+}`;
+
+    expect(parseModelJson(answer)).toEqual({
+      email: {
+        subject: "AI Ball Tracking",
+        content: "Hi there,Yes, I can build the video analysis.\n- [PB Vision App](https://apps.apple.com/us/app/pb-vision/id6467020610): live example.",
+      },
+    });
+  });
+
   it("explains a non-JSON answer instead of returning half an object", () => {
     expect(() => parseModelJson("I could not write that.")).toThrow(/did not return a JSON answer/);
   });

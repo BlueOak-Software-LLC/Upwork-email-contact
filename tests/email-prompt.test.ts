@@ -82,6 +82,11 @@ describe("email spam safety", () => {
     expect(plainEmailText("See [Docs](https://example.com/a!b) now!")).toBe("See [Docs](https://example.com/a!b) now.");
   });
 
+  it("cleans copied HTML space entities and Markdown backslashes but preserves newlines", () => {
+    expect(plainEmailText(String.raw`&#x20; [Live app]\\(https\\://example.com/app)\\nNext paragraph`))
+      .toBe("[Live app](https://example.com/app)\nNext paragraph");
+  });
+
   it("keeps at most two body links and never emits a dash in the subject or body", () => {
     const email = sanitizeEmail(
       {
