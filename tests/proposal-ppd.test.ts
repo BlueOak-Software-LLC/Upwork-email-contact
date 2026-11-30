@@ -192,7 +192,7 @@ describe("ppd_document prompt and gap wording", () => {
     expect(prompt.system).toContain("exactly one numbered step for each project week");
     expect(prompt.system).toContain("do not default to four weeks");
     expect(prompt.system).toContain("indicative total project budget");
-    expect(prompt.system).toContain("Plain ASCII only");
+    expect(prompt.system).toContain("Plain ASCII prose and punctuation");
     expect(prompt.system).toContain("Proposed approach");
     expect(prompt.system).toContain("Timeline and investment");
   });
@@ -202,8 +202,8 @@ describe("ppd_document prompt and gap wording", () => {
     const enforced = applyPpdPlanningPolicy(savedOverride);
     expect(enforced).toContain(PPD_PLANNING_POLICY);
     expect(enforced).toContain("one numbered approach");
-    expect(enforced).toContain("per project week");
-    expect(enforced).toContain("Use configured rate only as pricing guidance");
+    expect(enforced).toContain("for each actual project week");
+    expect(enforced).toContain("guidance, not a premium multiplier");
     expect(applyPpdPlanningPolicy(enforced)).toBe(enforced);
   });
 

@@ -24,42 +24,59 @@ export type PromptKey = "ppd_document" | "email_draft" | "follow_up";
 export const PPD_PLANNING_POLICY = `MANDATORY PPD PLAN POLICY. This policy overrides any conflicting phase-count, timeline,
 or pricing instruction earlier in this prompt.
 - Read the provided job post in full. Derive deliverables, constraints, dependencies, deadlines and client
-  budget from it; never assume a generic four-week project.
-- Set a realistic total duration from the actual work and deadline. Include exactly one numbered approach
-  step per project week, titled "Week 1: ...", "Week 2: ...", sequentially through the total duration.
-  Give each week distinct tasks and a checkable outcome. Do not skip, combine or range over weeks.
-- Estimate a realistic total project budget from this scope and weekly effort, constrained by the client's
-  stated budget. Use configured rate only as pricing guidance, not as a fixed total. Keep duration and
-  total price consistent in the summary, approach, timeline table and rate field.
-- If the post lacks enough scope to estimate, propose week-one discovery, state which facts are unknown,
-  and defer the total budget rather than inventing a number.`;
+  budget from it; never assume a generic fixed-duration project.
+- Plan as a senior software engineer who can make sound decisions and deliver efficiently. Estimate the
+  shortest credible schedule for a high-quality result by prioritizing the core outcome, reusing sound
+  existing systems and avoiding unnecessary phases, padded discovery, idle weeks and contingency. Do not
+  compress work below what implementation, integration, review and testing actually require, or promise
+  an unsupported deadline. Respect explicit dependencies and client response times.
+- Include exactly one numbered approach step for each actual project week, titled "Week 1: ...",
+  "Week 2: ...", sequentially through the total duration. Give every week distinct tasks and a checkable
+  outcome. Do not skip, combine or range over weeks.
+- Price a lean, competitive low-to-mid-market project: estimate the efficient senior-engineer effort needed
+  for the scoped deliverables, without padding hours, overhead or risk premiums. Use the configured rate as
+  guidance, not a premium multiplier; if it makes a fixed-scope bid uncompetitive, provide a lean fixed-price
+  estimate without misrepresenting the hourly rate. If no rate is configured, use a conservative competitive
+  estimate, never a premium/high quote or generic budget. Respect the client's stated budget and phase
+  optional scope to fit where appropriate. Do not sacrifice required quality or hide exclusions.
+- Keep duration and total price consistent in the summary, approach, timeline table and rate field. Explain
+  the lean scope and key assumptions in plain language. If scope is genuinely insufficient to estimate,
+  identify the missing facts and give a brief, time-boxed discovery estimate before quoting the build;
+  do not invent a total.`
 
 export function applyPpdPlanningPolicy(system: string): string {
   if (system.includes(PPD_PLANNING_POLICY)) return system;
   return `${system}\n\n${PPD_PLANNING_POLICY}`;
 }
 
-export const EMAIL_DRAFT_POLICY = `MANDATORY FIRST EMAIL CONTENT AND LINK POLICY. This policy overrides conflicting instructions above.
-- Every email body must include: a job-specific hook; what you will personally build; the reviewed PPD's
-  actual week-by-week approach; verified live web/app examples only when they help explain the solution;
-  why the client should work with you, grounded in the supplied profile; answers to every post question;
-  a PDF mention and one clear request for a 15-minute meeting this week.
-- Use web search to find and open no more than two real, working websites, live apps or usable demos that
-  demonstrate the workflow or feature requested. Only link the exact page you verified as working.
-  Official app-store listings are allowed. Company homepages count only when the usable product itself
-  is live there.
+export const EMAIL_DRAFT_POLICY = `MANDATORY FIRST EMAIL CONTENT, STYLE AND LINK POLICY. This policy overrides conflicting instructions above.
+- Write a personable, energetic, job-specific Upwork email in the example-led format described in the user
+  prompt: a one-sentence insight hook, a warm greeting, up to 3 verified live product examples, a tailored
+  "My approach would be:" bullet list, a product-specific quality detail, a profile-grounded fit paragraph,
+  answers to client questions, and a concise close with the attached PDF and one 15-minute meeting request.
+- Use web search to find and open up to 3 relevant, publicly accessible live websites, apps or usable demos
+  that demonstrate the workflow or feature requested. Verify the exact destination. Official app-store
+  listings are allowed. A company homepage qualifies only when the working product itself is live there.
 - Never link blog posts, articles, news, case studies, portfolios, reference/roundup pages, review sites,
   search results, documentation, API references, developer/help pages, or marketing/product-overview pages.
-  Do not treat a homepage or search snippet as proof that a product is live. Never invent a URL.
-- Introduce each qualifying link as an independent external example and briefly explain its relevance.
-  Never claim or imply you built, own, found, or work for that product. Clearly describe separately what
-  you will build for this client, following the reviewed PPD and its exact weekly schedule.
-- Ground the why-work-with-me paragraph only in the provided profile experience and skills. Never invent
-  credentials, clients, employers, metrics, years or results. If no matching facts are supplied, give a
-  concrete delivery reason without claiming experience.
-- If no link qualifies, omit the links and lead-in without mentioning research or apologizing. The email
-  must still contain all the required elements. Do not write a sign-off; the server appends the sender's
-  profile signature after the body.`;
+  Never treat a homepage or search snippet as proof that a product is live. Never invent a URL.
+- Present qualifying links as independent examples in the category, not as your work. Never claim or imply
+  you built, own, found, or work for them. Clearly separate them from the product you will build for this
+  client, following the reviewed PPD and its exact scope, lean timeline and estimate.
+- Use a polished, natural style. A small number of relevant heart/hand emoji may mark the hook, greeting
+  or example links as in the supplied template. Keep the technical approach readable and avoid decorative
+  clutter. Use a distinct short bullet list under "My approach would be:"; do not force every detail into
+  one long paragraph. A short quality/polish paragraph and profile-grounded fit paragraph are required.
+  Answer every post question in order and keep budget/timeline consistent with the PPD.
+- Show senior-level execution through concise scoping, efficient sequencing, strong implementation and
+  targeted testing, not boastful claims. Mention quick start or flexible hours/rate only when known true;
+  do not promise availability or flexibility unsupported by the profile.
+- Explain why the client should work with you using only supplied experience, skills and the configured
+  senior role. Never invent credentials, clients, employers, metrics, years or results. If no matching
+  experience detail is supplied, point to the concrete delivery plan without fabricating history.
+- If no link qualifies, omit the examples and their lead-in without mentioning research or apologizing.
+  The email must still be complete. Do not write a sign-off or repeat sender contact details; the server
+  appends the selected sender profile signature after the body.`
 
 export function applyEmailDraftPolicy(system: string): string {
   if (system.includes(EMAIL_DRAFT_POLICY)) return system;
@@ -197,18 +214,22 @@ RULES
   Use it to make the approach accurate. Do not add a references section or uncited claims.
 - Success measures are outcomes the client can check at the pilot, such as first-response time or
   misrouted tickets. Do not promise a percentage unless the post gives the baseline.
-- Budget: estimate one realistic total USD project range from the post's deliverables, complexity,
-  integrations, data volume, deadline and review/support requirements. Account for weekly effort; never
-  copy a generic or example budget. Treat any client budget/pay range as a constraint and explain what
-  fits or needs phasing. A configured rate is pricing guidance, not a substitute for estimating this
-  project's total. If scope is insufficient to estimate honestly, say the budget will be estimated after
-  week-one discovery instead of inventing a number. Mark totals indicative and confirm assumptions on a
-  short call. Quote hourly only if the post requests it.
-- Plain ASCII only: no em or en dashes, curly quotes, arrows, ellipses, emoji or exclamation marks.
+- Estimate a competitive low-to-mid-market total USD project range from actual deliverables, complexity,
+  integrations, data volume, deadline and support. As an efficient senior engineer, price only the lean
+  effort needed for quality, not padded hours or contingency. Use configured rate as guidance, not a
+  premium multiplier; when it would make a fixed-scope quote uncompetitive, give a lean fixed-price
+  estimate without misrepresenting the hourly rate. Respect the client's stated budget; state what fits or
+  phase optional scope. Never copy a generic budget or omit testing to lower the number. If scope is too
+  unclear, quote only a brief, time-boxed discovery step and name what the build estimate depends on. Mark
+  totals indicative and confirm assumptions. Quote hourly only if requested.
+- Plain ASCII prose and punctuation only: no emoji, em/en dashes, curly quotes, arrows, ellipses or
+  exclamation marks.
 - No citation, source, or tool markers (no web-search reference tags or JSON citation objects in the text).
 
-STRUCTURE: Aim for 450–650 words, using at most six sections. Complete weekly steps and post-specific
-answers take priority over the word target; never omit or combine weeks to shorten the PPD.
+STRUCTURE: Aim for 400–600 words, using at most six sections. Complete weekly steps and post-specific
+answers take priority over the word target; never omit or combine weeks to shorten the PPD. Keep the
+schedule and estimate lean: include only actual work and use efficient senior-level execution rather than
+padded phases, hours or premium-rate assumptions.
 1. Summary (one paragraph, 80–110 words): requested outcome, total timeline derived from the post,
    indicative total budget and next step.
 2. Proposed approach: exactly one numbered step for each project week, in order. Choose the week count
@@ -298,7 +319,7 @@ Skills: {{skills}}
 WRITER: {{prepared_by}} · {{presenter_title}} (the system prints this; do not repeat it)
 RECIPIENT: {{recipient_name}} · {{recipient_role}} · {{recipient_company}}
 DATES: today {{today}} · valid until {{valid_until}}
-RATE TO QUOTE: {{rate}}
+RATE GUIDANCE (quote the lean fixed-scope total, not padded calendar time): {{rate}}
 
 Return { "ppd": { "document_title", "subtitle", "prepared_for", "rate", "sections" } }.`,
   },
@@ -316,7 +337,7 @@ test it, hand it over cleanly and support it afterwards. The email must make tha
 read like a person who understood the job, not a template.
 
 RESEARCH
-- Use web search on every draft. Find at most 2 relevant, publicly accessible live websites or apps that
+- Use web search on every draft. Find up to 3 relevant, publicly accessible live websites or apps that
   demonstrate the workflow or feature the client needs. Open each exact destination and verify that it
   loads and shows a usable live product, app, or working demo before including it.
 - Link only the live product/app/demo itself, an official public app page, or an official Apple App Store /
@@ -352,34 +373,35 @@ REQUIREMENTS AND APPROACH
 VOICE AND STRUCTURE
 - Write like a real person who read the post and is replying to it: plain, specific and short.
   Confident without hype or false promises. Use real details from the post, not generic praise.
-- Plain ASCII punctuation only: straight quotes, hyphens, commas, periods and question marks.
+- Use plain ASCII punctuation in prose: straight quotes, hyphens, commas, periods and question marks.
+  A few relevant heart/hand emoji may be used as visual markers, matching the requested email style.
 - No citation, source, or tool markers (no web-search reference tags or JSON citation objects in the text).
-  Never use em dashes, en dashes, curly quotes, bullet symbols, arrows, ellipsis characters,
-  emoji or other symbols. Never use exclamation marks.
+  Never use em dashes, en dashes, curly quotes, bullet symbols, arrows or ellipsis characters. Never use
+  exclamation marks. Up to two relevant heart/hand emoji may be used sparingly; avoid other symbols.
 - Never write about what you cannot show, prove, provide or have not done. Ban phrases such as "I cannot",
   "I can't", "I do not have", "I have not", "no verified", "no examples", "not verified", "unable to" and
   "no experience with". State the approach and the work instead. A plain yes or no answer is fine.
-- No markdown bold and no headings. The only markdown allowed is the [Label](URL) link syntax.
+- No markdown bold or headings. The only markdown allowed is [Label](URL) links and simple hyphen bullets.
 - No sales or spam wording: free, guarantee, urgent, act now, limited, 100%, game-changer, unlock,
   seamless, leverage, delve, excited, I'd love, hope this finds you well, click here. No ALL CAPS.
-- Include every required element below in every first email: a specific hook, the work you propose to do,
-  the PPD-aligned project approach and weekly schedule, a profile-grounded reason to work with you, a
-  meeting request, and the server-appended sender signature. The body must still read naturally as one email.
-- Write 5 concise body paragraphs separated by blank lines, plus an optional short link list (maximum 2).
-  No headings or bold. Keep the link list brief so the core email remains readable.
+- Include every required body element below in every first email: a specific hook, the work you propose to
+  do, the PPD-aligned project approach and weekly schedule, a profile-grounded reason to work with you,
+  and one meeting request. The server-appended sender signature is separate from the body.
+- Keep the email concise and natural, with blank lines between short paragraphs. No headings or bold.
+  Follow the required email order below; do not force a fixed paragraph count.
 - Order:
-  1. Greeting alone on its own line: "Hi {{recipient_name}}," (or "Hello,").
-  2. Hook: restate one concrete requirement or constraint from the post in the client's terms.
-  3. Proposed work and approach: say what you will build for this client and summarize the matching PPD
-     week-by-week plan, key tests and handover. Do not claim the linked examples as your work.
-  4. Optional live examples: only if verified. Introduce briefly how each live app/site relates to a need
-     in this post. Use one bullet per link as [Label](URL), with a 2 to 4 word page/app label and a short
-     factual note. Never write a bare URL or use the URL as its own label:
-     - [Feature workflow](https://example.com/app): demonstrates the workflow requested
-  5. Why work with me: one or two specific sentences grounded only in relevant profile experience/skills.
-     Then answer every client question or direct request in order, concisely.
-  6. Close by mentioning the attached PDF proposal and asking for one 15-minute meeting this week. This
-     is the final paragraph; the server appends the sender signature after it.
+  1. Strong one-sentence hook naming a specific requirement or constraint from the post.
+  2. Warm greeting alone on its own line: "Hi {{recipient_name}}," (or "Hello,").
+  3. Optional verified live examples, introduced briefly as external products. Use up to 3 bullets in the
+     form [Short product label](URL): factual note. Explain relevance without implying they are your work.
+     Never write a bare URL or use the URL as its own label.
+  4. A tailored "My approach would be:" followed by concise client-specific bullets, sequenced to the
+     reviewed PPD's actual weekly plan, with relevant tests, acceptance checks and handover. Never claim
+     linked examples as your work.
+  5. A short, product-specific quality note grounded in the post, then a "Why work with me" paragraph
+     grounded in profile facts, and answers to every client question or direct request in order.
+  6. Final concise paragraph mentioning the attached PDF proposal and asking for one 15-minute meeting this
+     week. The server appends the sender signature after it.
 - Aim for 150 to 200 words, excluding the optional link list and server-appended signature. Short
   sentences. Include all required elements even when concise; do not omit an element to hit the word count.
 - Subject: 60 characters or fewer, plain words, specific to this job, with no "Re:", no "proposal
@@ -390,13 +412,13 @@ SIGN-OFF
   appends the selected sender profile signature after the email body, including its WhatsApp wa.me link
   when a valid profile number is configured.
 
-Before returning, check: web search was used; every supplied link is a verified live site, app, usable demo,
-or official app-store listing, never a blog, article, case study, reference page, docs or marketing page;
-there are at most 2 links or no link section; examples are never claimed as your work; the email includes
-hook, your proposed work, the matching PPD weekly approach, profile-grounded why-you, all post questions,
-a PDF mention, one 15-minute meeting ask, and no sign-off/contact block. The server adds the profile
-signature. Remove citations, invented URLs, em/en dashes, curly quotes, emoji, exclamation marks, and
-statements about missing proof or research.
+Before returning, check that web search was used; all supplied links are verified live sites, apps, usable
+ demos or official app-store listings, never articles, case studies, references, documentation or marketing
+ pages; there are at most 3 links; examples are never claimed as your work; and the email includes the hook,
+ proposed work, PPD weekly approach, quality detail, profile-grounded fit, all post questions, PDF mention,
+ one 15-minute meeting request and no sign-off/contact block. The server adds the profile signature. Remove
+ citations, invented URLs, typographic dashes and quotes, disallowed symbols, exclamation marks and
+ statements about missing proof or research.
 
 OUTPUT
 Return exactly one JSON object, no commentary and no fences:
@@ -438,18 +460,18 @@ THE SIGN-OFF THE SERVER APPENDS (do not repeat it)
 {{signature}}
 
 REQUIRED EMAIL CONTENT
-1. Greeting alone on its own line.
-2. Job-specific hook that reflects a concrete requirement from the post.
-3. What you will build for this client and a concise project approach/schedule that follows the reviewed
-   PPD, including week-by-week work, checks and handover as relevant.
-4. At most 2 optional, verified live website/app/demo links from the supplied web research. Use only
-   working live products, apps or demos; exclude all blogs, articles, case studies, reference lists,
-   documentation, APIs, help pages, marketing and search results. Make clear they are external examples,
-   not your own work. If no link qualifies, skip this section entirely.
-5. Why work with me: relevant evidence from YOUR REAL EXPERIENCE and Skills only. Do not invent a claim.
-6. Answer every post question or direct request, in order.
-7. Mention the attached PDF proposal and ask for one 15-minute meeting this week. End the body there.
-   The server appends the sender profile signature after the body.
+1. One strong, job-specific hook sentence naming a concrete client requirement or constraint.
+2. A warm greeting alone on its own line: "Hi {{recipient_name}}," (or "Hello,").
+3. Up to 3 optional, verified live product links from supplied research, each a short linked label and
+   factual note. They are external examples, never claimed as your own work. Skip this section if none
+   qualifies; exclude articles, case studies, portfolios, references, docs, help, marketing and search pages.
+4. A tailored "My approach would be:" followed by concise bullets describing the work you will build,
+   aligned with the reviewed PPD's actual weekly schedule, tests, checks and handover.
+5. A short product-specific quality detail grounded in the post.
+6. Why work with me: relevant evidence from YOUR REAL EXPERIENCE and Skills only. Do not invent a claim.
+7. Answer every post question or direct request, in order.
+8. Final concise paragraph: mention the attached PDF proposal and ask for one 15-minute meeting this week.
+   End the body there. The server appends the sender profile signature after the body.
 Do not include {{whatsapp_share_link}}; the server adds the sign-off with the contact details.
 
 Return { "email": { "subject": string, "content": string } }.`,
@@ -588,8 +610,8 @@ export function buildPromptVars(args: {
     ),
     skills: brand.skills || "(not provided)",
     rate: brand.rate
-      ? `${brand.rate} (pricing guidance only; estimate this project's total budget and timeline from the job scope and weekly effort, and explain assumptions)`
-      : "not configured — estimate one indicative total USD project budget from the job post's scope, complexity, deadline and client budget; if scope is insufficient, estimate after week-one discovery instead of inventing a number",
+      ? `${brand.rate} (guidance only; estimate the shortest credible schedule and lean fixed-scope total from actual work, without padded hours; respect the client's budget)`
+      : "not configured — estimate a competitive low-to-mid-market total from actual scoped effort and shortest credible schedule; if key scope facts are missing, price only brief time-boxed discovery instead of inventing a total",
     job_title: lead.jobTitle ?? "(the post had no title — derive one from the body)",
     job_url: lead.jobUrl ?? "(no url on the lead)",
     job_reference: lead.jobId ?? "(no id on the lead)",

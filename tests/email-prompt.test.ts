@@ -39,9 +39,11 @@ describe("email draft prompt", () => {
   });
 
   it("requires every email section including hook, personal work, approach, fit, meeting and signature", () => {
-    expect(prompt.system).toContain("Include every required element");
-    expect(prompt.system).toContain("Hook:");
-    expect(prompt.system).toContain("Why work with me");
+    expect(prompt.system).toContain("Include every required body element");
+    expect(prompt.system).toContain("Strong one-sentence hook");
+    expect(prompt.system).toContain('"My approach would be:"');
+    expect(prompt.system).toContain("product-specific quality note");
+    expect(prompt.system).toContain('"Why work with me" paragraph');
     expect(prompt.system).toContain("week-by-week");
     expect(prompt.system).toContain("15-minute meeting");
     expect(prompt.user).toContain("REQUIRED EMAIL CONTENT");
@@ -63,19 +65,22 @@ describe("email draft prompt", () => {
   });
 });
 
-/** Spam filters weigh plain text, so the email must stay plain ASCII with few links. */
+/** Keep email prose restrained while allowing the requested links and limited emoji. */
 describe("email spam safety", () => {
-  it("tells the model to avoid dashes, curly quotes, bullet glyphs, emoji and exclamation marks", () => {
+  it("permits limited heart/hand emoji and at most three verified live links", () => {
     const all = `${DEFAULT_PROMPTS.email_draft.system}\n${DEFAULT_PROMPTS.email_draft.user}`;
     expect(all).toContain("Never use em dashes, en dashes, curly quotes");
-    expect(all).toContain("Never use exclamation marks");
-    expect(all).toContain("at most 2 links");
+    expect(all).toContain("exclamation marks.");
+    expect(all).toContain("Up to two relevant heart/hand emoji");
+    expect(all).toContain("up to 3 bullets");
+    expect(all).not.toContain("at most 2 links");
   });
 
-  it("converts typographic characters to plain ASCII and keeps letters", () => {
+  it("converts typographic characters, retains limited relevant emoji and keeps letters", () => {
     const text = "Hi \u201cteam\u201d \u2014 the PDF\u2019s ready\u2026 \u2022 item \u2013 2\u20134 \ud83d\ude00 done!";
     expect(plainEmailText(text)).toBe(`Hi "team", the PDF's ready... item-2-4 done.`);
     expect(plainEmailText("Caf\u00e9 \u00a3 50")).toBe("Caf\u00e9 \u00a3 50");
+    expect(plainEmailText("Hi \u2764\ufe0f, thanks \ud83d\ude4f and \ud83d\ude00")).toBe("Hi \u2764\ufe0f, thanks \ud83d\ude4f and");
   });
 
   it("keeps the exclamation mark inside a link URL", () => {
@@ -87,7 +92,7 @@ describe("email spam safety", () => {
       .toBe("[Live app](https://example.com/app)\nNext paragraph");
   });
 
-  it("keeps at most two body links and never emits a dash in the subject or body", () => {
+  it("keeps at most three body links and never emits a dash in the subject or body", () => {
     const email = sanitizeEmail(
       {
         email: {
@@ -107,9 +112,8 @@ describe("email spam safety", () => {
       },
       { jobTitle: "Routing help", ppd: undefined as never },
     );
-    expect(email.content.match(/\]\(https?:\/\//g)).toHaveLength(2);
-    expect(email.content).toContain("Extra page");
-    expect(email.content).not.toContain("example.com/extra");
+    expect(email.content.match(/\]\(https?:\/\//g)).toHaveLength(3);
+    expect(email.content).toContain("[Extra page](https://example.com/extra)");
     expect(email.content).not.toMatch(/[\u2012-\u2015\u201C-\u201F\u2018-\u201B]/);
     expect(email.subject).not.toMatch(/\u2014/);
   });

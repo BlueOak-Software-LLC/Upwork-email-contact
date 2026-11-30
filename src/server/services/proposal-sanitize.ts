@@ -44,7 +44,7 @@ const MAX = {
   engagement: 260,
   closing: 260,
   emailSubject: 120,
-  /** 180–380 words plus two links, measured in characters. */
+  /** 180–380 words plus three links, measured in characters. */
   emailContent: 3000,
 } as const;
 
@@ -503,12 +503,21 @@ export function sanitizeEmail(
 }
 
 /**
- * Outreach email text is plain ASCII on purpose. Em and en dashes, curly quotes,
- * bullet glyphs, arrows, emoji and exclamation marks are common in model output
- * and are weak signals to spam filters. Accented letters are kept.
+ * Email prose uses plain punctuation, while allowing a small number of relevant
+ * heart/hand emoji from the requested style. Accented letters are kept.
  */
+const ALLOWED_EMAIL_EMOJI = /(?:❤️|❤|🧡|💛|💚|💙|💜|🤍|🤎|🩷|💕|💖|💗|💓|💞|💘|💝|🙏|👋|👏|🤝|🙌|🤲|👌|✋|🫶|🤗|💪)/gu;
+
 export function plainEmailText(value: string): string {
-  return value
+  let emojiCount = 0;
+  const emojiTokens: string[] = [];
+  const withEmojiTokens = value.replace(ALLOWED_EMAIL_EMOJI, (emoji) => {
+    if (emojiCount >= 2) return "";
+    const token = `EMAIL_EMOJI_TOKEN_${emojiCount++}`;
+    emojiTokens.push(emoji);
+    return token;
+  });
+  const cleaned = withEmojiTokens
     .replace(/&#(?:x0*20|0*32);|&nbsp;/gi, " ")
     .replace(/\\r\\n|\\n|\\r/g, "\n")
     .replace(/\\/g, "")
@@ -526,6 +535,7 @@ export function plainEmailText(value: string): string {
     .replace(/^[ \t]+|[ \t]+$/gm, "")
     .replace(/ +([,.;:?])/g, "$1")
     .replace(/,\s*,/g, ",");
+  return emojiTokens.reduce((text, emoji, index) => text.replace(`EMAIL_EMOJI_TOKEN_${index}`, emoji), cleaned);
 }
 
 /** Keeps the first `max` links in the body as links and turns the rest into plain label text. */
@@ -626,7 +636,7 @@ function sanitizeEmailInner(
       .join("\n\n");
     if (senderEmailPattern) body = body.replace(senderEmailPattern, "");
   }
-  body = capEmailLinks(body, 2);
+  body = capEmailLinks(body, 3);
   body = removeModelSignoff(body);
   body = formatEmailParagraphs(body);
 
