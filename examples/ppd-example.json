@@ -1,6 +1,6 @@
 {
   "document_title": "Support ticket routing with CRM sync",
-  "subtitle": "A phased plan to classify tickets, route them safely and write clean records back to your CRM.",
+  "subtitle": "A focused plan to classify incoming tickets, route them safely and keep CRM records consistent.",
   "prepared_for": "Hiring team at Northstar Support",
   "prepared_by": "Luan Le",
   "prepared_role": "Senior Software Engineer",
@@ -14,19 +14,18 @@
   "valid_until": "9 December 2026",
   "job_title": "Build an AI-Powered Customer Support Workflow with CRM Integration",
   "job_reference": "~01abc23def456789",
-  "rate": "USD 4,800 to 6,200, indicative, confirmed after a short scoping call",
-  "engagement": "Milestone-based",
+  "rate": "USD 25 to 30 per hour; indicative fixed-scope total USD 2,200 to 2,600",
+  "engagement": "Fixed-scope milestones",
   "sections": [
     {
       "id": "summary",
-      "title": "Summary",
+      "title": "Project understanding",
       "blocks": [
         {
           "type": "paragraph",
           "items": [
-            "Your agents read each ticket, pick a category and copy the details into the CRM by hand. That slows first response and leaves room for inconsistent routing.",
-            "I propose a workflow that suggests a category for every incoming request, sends it to the right team and writes a clean activity record to the CRM. It runs in shadow mode first, so your team can check its choices before routing changes. Success is measured on your own queue: faster first response, fewer misrouted tickets and a tested accuracy baseline.",
-            "The plan takes six weeks at an indicative USD 4,800 to 6,200. The next step is a 15-minute call to confirm the queue and the CRM."
+            "Agents currently categorize tickets and copy details into the CRM by hand. The proposed workflow will suggest a category, route each ticket to the right team and write a consistent CRM activity record.",
+            "I would start in shadow mode so the team can compare suggestions with its current decisions before enabling automatic routing. Success will be checked against a labeled ticket sample, agreed routing rules and reliable CRM records."
           ]
         }
       ]
@@ -39,28 +38,20 @@
           "type": "numberedSteps",
           "items": [
             {
-              "title": "Week 1: Review the real queue",
-              "description": "I go through 100 to 200 past tickets with your team, agree the categories that matter and list the CRM fields agents actually use. The category list and integration map are ready for review."
+              "title": "Ticket categories and routing rules",
+              "description": "Review a representative ticket sample with the support lead, define categories and confidence thresholds, and agree which cases require human review. Outcome: an approved label set and routing specification."
             },
             {
-              "title": "Week 2: Agree the rules",
-              "description": "Set confidence thresholds, human review for uncertain tickets, duplicate handling and the exact record written to the CRM. Deliverable: approved routing and data rules."
+              "title": "Classifier and shadow-mode intake",
+              "description": "Implement classification for the agreed channel and store suggestions without changing live assignments. Test labeled examples, low-confidence cases and duplicate handling. Outcome: a working shadow-mode pilot with reviewable results."
             },
             {
-              "title": "Week 3: Start the shadow pilot",
-              "description": "Connect the classifier to the agreed ticket sample and start shadow suggestions while agents keep current routing. Deliverable: a running shadow-mode integration."
+              "title": "Helpdesk and CRM integration",
+              "description": "Connect the agreed helpdesk and CRM fields, write activity records, and add safe retries and structured error logs. Verify field mapping and idempotency in a sandbox. Outcome: an end-to-end integration ready for acceptance."
             },
             {
-              "title": "Week 4: Review pilot results",
-              "description": "Compare shadow suggestions with agent decisions, review false routes and adjust thresholds. Deliverable: a measured pilot report and revised rules."
-            },
-            {
-              "title": "Week 5: Harden and monitor",
-              "description": "Add retries, structured logs and operational monitoring for the approved workflow. Deliverable: a resilient integration ready for acceptance testing."
-            },
-            {
-              "title": "Week 6: Test and hand over",
-              "description": "Run acceptance checks, finalize the operator guide, and walk through rollback and category updates. Deliverable: accepted workflow and team handover."
+              "title": "Acceptance, rollout and handover",
+              "description": "Compare pilot suggestions with agent decisions, tune thresholds with the support lead, and run acceptance checks before enabling only the approved routing. Deliver an operator guide, monitoring notes and rollback steps. Outcome: an accepted workflow and clear handover."
             }
           ]
         }
@@ -73,47 +64,16 @@
         {
           "type": "bullets",
           "items": [
-            "An agreed category list, routing rules and confidence thresholds",
-            "A working connector for one channel, with CRM activity and contact sync",
-            "A shadow-mode report with accuracy, false routes and sample failures",
-            "A short operator guide covering retries, escalations and rollback",
-            "Two review sessions with your team and a final handover walkthrough"
+            "An agreed category set, confidence thresholds and human-review rules",
+            "One ticket-channel integration and one CRM activity sync using existing APIs",
+            "A shadow-mode evaluation with labeled examples and misroute review",
+            "Targeted tests for field mapping, retries, duplicate handling and low-confidence cases",
+            "An operator guide with monitoring, category updates and rollback instructions"
           ]
         },
         {
           "type": "note",
-          "text": "Not included: new helpdesk modules, changes to the CRM schema, or any automation that closes a ticket without a person reviewing it."
-        }
-      ]
-    },
-    {
-      "id": "timeline",
-      "title": "Timeline and investment",
-      "blocks": [
-        {
-          "type": "keyValueTable",
-          "rows": [
-            {
-              "label": "Working basis",
-              "value": "Fixed milestones with written acceptance criteria"
-            },
-            {
-              "label": "First milestone",
-              "value": "Category list and integration map at the end of week one"
-            },
-            {
-              "label": "Total timeline",
-              "value": "6 weeks, one scoped milestone each week"
-            },
-            {
-              "label": "Indicative total project budget",
-              "value": "USD 4,800 to 6,200, confirmed after a short scoping call"
-            },
-            {
-              "label": "What I need from you",
-              "value": "Ticket samples, a CRM sandbox and one support lead for reviews"
-            }
-          ]
+          "text": "Excludes additional channels, CRM schema changes and automatic ticket closure. The exact platforms and sandbox access are confirmed before implementation."
         }
       ]
     },
@@ -124,9 +84,36 @@
         {
           "type": "bullets",
           "items": [
-            "Can you connect to our CRM and helpdesk? Yes. Tell me the platforms and versions and I will check their APIs before the first milestone.",
-            "Can customer data stay private? Yes. The pilot can use a redacted payload or a local classifier, and the data policy is agreed before any live traffic.",
-            "What accuracy do you target? At least 90% agreement with your team on the top five categories, with every low-confidence ticket sent to a person."
+            "Can you connect to our CRM and helpdesk? Yes. I will confirm the platform APIs and sandbox access before finalizing the field map.",
+            "Can customer data stay private? The pilot can use redacted ticket samples first. I will agree the data flow and retention rules before any live traffic.",
+            "What accuracy do you target? I will measure agreement against your labeled sample and route uncertain cases to a person. The acceptance threshold should be set from the sample baseline."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "timeline-investment",
+      "title": "Timeline and investment",
+      "blocks": [
+        {
+          "type": "keyValueTable",
+          "rows": [
+            {
+              "label": "Working basis",
+              "value": "One helpdesk channel, one CRM, existing APIs and a fixed-scope milestone plan"
+            },
+            {
+              "label": "Total timeline",
+              "value": "4 to 5 calendar weeks, depending on sandbox access and client review turnaround"
+            },
+            {
+              "label": "Indicative project budget",
+              "value": "USD 2,200 to 2,600 fixed scope, based on approximately 88 to 104 hours at USD 25 per hour"
+            },
+            {
+              "label": "Client inputs",
+              "value": "A redacted ticket sample, platform details, sandbox credentials and one support lead for reviews"
+            }
           ]
         }
       ]
@@ -139,21 +126,21 @@
           "type": "numberedSteps",
           "items": [
             {
-              "title": "15-minute call",
-              "description": "Confirm the queue, the CRM and the channel for the pilot."
+              "title": "15-minute scoping call",
+              "description": "Confirm the helpdesk, CRM, ticket sample and rollout constraints."
             },
             {
-              "title": "Scoping note",
-              "description": "A one-page scope, milestone plan and fixed price within two working days."
+              "title": "Approve the implementation brief",
+              "description": "Lock the category rules, acceptance checks, timeline and fixed scope."
             },
             {
-              "title": "Kickoff",
-              "description": "Start with ticket samples and the integration map once the scope is signed off."
+              "title": "Start with the sample",
+              "description": "Review the labeled ticket set and begin the classifier and shadow-mode intake."
             }
           ]
         }
       ]
     }
   ],
-  "closing": "Thank you for reading. I am happy to walk through the plan or adjust the pilot scope on a short call."
+  "closing": "The first decision is the ticket sample and the system boundary. Once those are confirmed, the delivery steps and acceptance checks are ready to start."
 }

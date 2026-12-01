@@ -25,7 +25,7 @@ const MAX = {
   sections: 6,
   blocksPerSection: 6,
   itemsPerBlock: 12,
-  approachWeeks: 520,
+  approachSteps: 20,
   heading: 90,
   paragraphItem: 900,
   bulletItem: 320,
@@ -376,7 +376,7 @@ function sanitizePpdInner(raw: unknown, ctx: ProposalContext): ProposalPpd {
     valid_until: ctx.validUntil ?? "",
     job_title: ctx.jobTitle || flat(ppdRaw.job_title, MAX.heading),
     job_reference: ctx.jobReference || flat(ppdRaw.job_reference, 80),
-    rate: flat(ppdRaw.rate, MAX.rate) || ctx.rate?.trim() || RATE_FALLBACK,
+    rate: enforceHourlyRateFloor(flat(ppdRaw.rate, MAX.rate) || ctx.rate?.trim() || RATE_FALLBACK),
     // ↓ model-authored with fallbacks
     document_title:
       flat(ppdRaw.document_title, MAX.title) || "Project proposal",
@@ -625,12 +625,17 @@ function sanitizeEmailInner(
     body = body
       .split(/\n\s*\n/)
       .map((paragraph) => paragraph
-        .split(/(?<=[.!?])\s+/)
-        .filter((sentence) =>
-          !/how to reach me|wa\.me\/|api\.whatsapp\.com|message me on whatsapp|whatsapp\s*:/i.test(sentence) &&
-          !/\b[^\s@]+@[^\s@]+\.[^\s@]+\b/.test(sentence),
+        .split("\n")
+        .map((line) => line
+          .split(/(?<=[.!?])\s+/)
+          .filter((sentence) =>
+            !/how to reach me|wa\.me\/|api\.whatsapp\.com|message me on whatsapp|whatsapp\s*:/i.test(sentence) &&
+            !/\b[^\s@]+@[^\s@]+\.[^\s@]+\b/.test(sentence),
+          )
+          .join(" "),
         )
-        .join(" "),
+        .filter(Boolean)
+        .join("\n"),
       )
       .filter(Boolean)
       .join("\n\n");
@@ -638,7 +643,7 @@ function sanitizeEmailInner(
   }
   body = capEmailLinks(body, 3);
   body = removeModelSignoff(body);
-  body = formatEmailParagraphs(body);
+  body = enforceHourlyRateFloor(formatEmailParagraphs(body));
 
   const cleanBody = stripSignoff(body);
   const content = plainEmailText(
@@ -932,7 +937,7 @@ function toBlock(value: unknown, verifiedReferences: Array<{ name: string; url: 
         return title || description ? { title: title || `Step`, description } : null;
       })
       .filter((s): s is { title: string; description: string } => Boolean(s))
-      .slice(0, MAX.approachWeeks);
+      .slice(0, MAX.approachSteps);
     return steps.length ? { type: "numberedSteps", items: steps } : null;
   }
 
@@ -1010,6 +1015,25 @@ function toBlock(value: unknown, verifiedReferences: Array<{ name: string; url: 
 }
 
 const normalizeUrl = (value: string) => value.toLowerCase().replace(/[\/.]+$/, "").trim();
+
+/** Enforce a $25/hour floor on explicit hourly prices without changing fixed totals. */
+function enforceHourlyRateFloor(value: string): string {
+  const floor = 25;
+  const rangePattern = /\b(?:USD|US\$|\$)\s*(\d+(?:,\d{3})*(?:\.\d+)?)\s*(?:-|\u2012|\u2013|\u2014|to)\s*(?:(?:USD|US\$|\$)\s*)?(\d+(?:,\d{3})*(?:\.\d+)?)\s*(\/\s*(?:h|hr|hour)s?|per\s+(?:h|hr|hour)s?|hourly)\b/gi;
+  const ranged = value.replace(rangePattern, (match, low: string, high: string, _unit: string) => {
+    const lowRate = Number(low.replace(/,/g, ""));
+    const highRate = Number(high.replace(/,/g, ""));
+    if (highRate < floor) return `USD ${floor}/hour`;
+    if (lowRate < floor) return `USD ${floor} to ${high}/hour`;
+    return match;
+  });
+  return ranged.replace(
+    /\b(?:USD|US\$|\$)\s*(\d+(?:,\d{3})*(?:\.\d+)?)\s*(\/\s*(?:h|hr|hour)s?|per\s+(?:h|hr|hour)s?|hourly)\b/gi,
+    (match, amount: string) => Number(amount.replace(/,/g, "")) < floor
+      ? match.replace(amount, String(floor))
+      : match,
+  );
+}
 
 /**
  * Tell a human reviewer what their edit lost.
@@ -1155,7 +1179,7 @@ function formatEmailParagraphs(value: string): string {
     let prose: string[] = [];
     let list: string[] = [];
     const flushProse = () => {
-      if (prose.length) out.push(...splitProse(prose.join(" ")));
+      if (prose.length) out.push(prose.flatMap((line) => splitProse(line)).join("\n"));
       prose = [];
     };
     const flushList = () => {
@@ -1314,29 +1338,17 @@ export function assertPpdShape(
   return all;
 }
 
-/** Validate that the generated approach, weekly steps and timeline agree. */
+/** Validate that the approach uses a feature/delivery sequence, not a weekly timesheet. */
 export function ppdScheduleWarnings(ppd: ProposalPpd): string[] {
   const approach = ppd.sections.find((section) => /approach/i.test(`${section.id} ${section.title}`));
   const steps = approach?.blocks.find((block) => block.type === "numberedSteps");
   if (steps?.type !== "numberedSteps" || !steps.items.length) {
-    return ["proposal has no weekly numbered approach; add one step for every project week"];
+    return ["proposal has no numbered feature or delivery approach"];
   }
-
-  const warnings: string[] = [];
-  const weeks = steps.items.map((step) => step.title.match(/^week\s+(\d+)\s*:/i)?.[1]);
-  if (weeks.some((week, index) => week !== String(index + 1))) {
-    warnings.push("approach weeks must be numbered sequentially from Week 1, with one step per week");
+  if (steps.items.some((step) => /^week\s+\d+\s*:/i.test(step.title))) {
+    return ["approach is labeled week by week; use ordered feature or delivery steps instead"];
   }
-  const timeline = ppd.sections
-    .flatMap((section) => section.blocks)
-    .filter((block) => block.type === "keyValueTable")
-    .flatMap((block) => block.type === "keyValueTable" ? block.rows : [])
-    .find((row) => /total timeline|timeline/i.test(row.label));
-  const statedWeeks = timeline?.value.match(/\b(\d+)\s*weeks?\b/i)?.[1];
-  if (statedWeeks && statedWeeks !== String(steps.items.length)) {
-    warnings.push(`timeline says ${statedWeeks} weeks but the approach has ${steps.items.length} weekly steps`);
-  }
-  return warnings;
+  return [];
 }
 
 /** Cheap quality gate for the email step. */

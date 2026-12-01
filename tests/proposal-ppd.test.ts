@@ -115,10 +115,10 @@ describe("sanitizePpd · sender identity", () => {
     expect(text).not.toMatch(/genui|citation|turn691130918view|\\\\u[eE]20[0-2]/i);
   });
 
-  it("keeps long job plans beyond twelve weekly steps", () => {
+  it("keeps long feature-based approaches beyond twelve steps", () => {
     const items = Array.from({ length: 20 }, (_, index) => ({
-      title: `Week ${index + 1}: project milestone`,
-      description: `Complete the scoped work and verify the week ${index + 1} outcome.`,
+      title: `Feature ${index + 1}: project milestone`,
+      description: `Complete the scoped work and verify the feature ${index + 1} outcome.`,
     }));
     const ppd = sanitizePpd({
       sections: [{
@@ -132,35 +132,33 @@ describe("sanitizePpd · sender identity", () => {
     if (approach?.type === "numberedSteps") expect(approach.items).toHaveLength(20);
   });
 
-  it("warns when the generated schedule omits or skips project weeks", () => {
+  it("warns when an approach is labeled week by week", () => {
     const ppd = sanitizePpd({
-      sections: [
-        {
-          id: "approach",
-          title: "Proposed approach",
-          blocks: [{ type: "numberedSteps", items: [
-            { title: "Week 1: Discovery", description: "Confirm scope." },
-            { title: "Week 3: Delivery", description: "Complete delivery." },
-          ] }],
-        },
-        {
-          id: "timeline",
-          title: "Timeline and investment",
-          blocks: [{ type: "keyValueTable", rows: [
-            { label: "Total timeline", value: "3 weeks" },
-          ] }],
-        },
-      ],
+      sections: [{
+        id: "approach",
+        title: "Proposed approach",
+        blocks: [{ type: "numberedSteps", items: [
+          { title: "Week 1: Discovery", description: "Confirm scope." },
+          { title: "Week 2: Delivery", description: "Complete delivery." },
+        ] }],
+      }],
     }, context());
-    expect(ppdScheduleWarnings(ppd)).toEqual(expect.arrayContaining([
-      "approach weeks must be numbered sequentially from Week 1, with one step per week",
-      "timeline says 3 weeks but the approach has 2 weekly steps",
-    ]));
+    expect(ppdScheduleWarnings(ppd)).toEqual([
+      "approach is labeled week by week; use ordered feature or delivery steps instead",
+    ]);
   });
 
   it("uses the model's scope estimate instead of overwriting it with the profile fallback", () => {
     const ppd = sanitizePpd({ ...rawPpd(), rate: "USD 9,000 to 12,000, indicative" }, context());
     expect(ppd.rate).toBe("USD 9,000 to 12,000, indicative");
+  });
+
+  it("raises explicit hourly quotes and below-floor ranges without changing fixed totals", () => {
+    const ppd = sanitizePpd({ ...rawPpd(), rate: "USD 20 to 24/hour; fixed total USD 2,000" }, context());
+    expect(ppd.rate).toBe("USD 25/hour; fixed total USD 2,000");
+
+    const ranged = sanitizePpd({ ...rawPpd(), rate: "USD 20–30/hour; fixed total USD 2,000" }, context());
+    expect(ranged.rate).toBe("USD 25 to 30/hour; fixed total USD 2,000");
   });
 
   it("caps runaway sections before layout", () => {
@@ -189,8 +187,10 @@ describe("ppd_document prompt and gap wording", () => {
     expect(prompt.system).toContain("Never write about what you cannot show");
     expect(prompt.system).toContain("Banned wording");
     expect(prompt.system).toContain("at most six sections");
-    expect(prompt.system).toContain("exactly one numbered step for each project week");
-    expect(prompt.system).toContain("do not default to four weeks");
+    expect(prompt.system).toContain("ordered numbered sequence of concrete features or delivery steps");
+    expect(prompt.system).toContain("Do not label steps by week");
+    expect(prompt.system).toContain("near the bottom");
+    expect(prompt.system).toContain("Never quote below USD 25/hour");
     expect(prompt.system).toContain("indicative total project budget");
     expect(prompt.system).toContain("Plain ASCII prose and punctuation");
     expect(prompt.system).toContain("Proposed approach");
@@ -201,10 +201,34 @@ describe("ppd_document prompt and gap wording", () => {
     const savedOverride = "Use exactly 4 fixed phases and always quote USD 4,800 to 6,200.";
     const enforced = applyPpdPlanningPolicy(savedOverride);
     expect(enforced).toContain(PPD_PLANNING_POLICY);
-    expect(enforced).toContain("one numbered approach");
-    expect(enforced).toContain("for each actual project week");
-    expect(enforced).toContain("guidance, not a premium multiplier");
+    expect(enforced).toContain("ordered sequence of concrete features or delivery steps");
+    expect(enforced).toContain("week-by-week schedule");
+    expect(enforced).toContain("USD 25/hour is");
     expect(applyPpdPlanningPolicy(enforced)).toBe(enforced);
+  });
+
+  it("passes supplied screening content through the intentionally misspelled variable", () => {
+    const vars = buildPromptVars({
+      lead: {
+        jobTitle: "Screening job",
+        jobDescription: "Can you start Monday?",
+        rawPayload: { job_information: { job_qusetion_content: ["Describe a similar implementation.", "What is your hourly rate?"] } },
+        contacts: [],
+        keyPeople: [],
+        overallConfidence: "medium",
+      } as unknown as Parameters<typeof buildPromptVars>[0]["lead"],
+      recipient: null,
+      brand: {
+        company: "", website: "", preparedBy: "", title: "", preparedLine: "", senderEmail: "",
+        phone: "", whatsapp: "", linkedin: "", location: "", experience: "", skills: "",
+        rate: "", signature: [],
+      },
+      today: "2026-11-30",
+      language: "English",
+    });
+    expect(vars.job_qusetion_content).toContain("Describe a similar implementation.");
+    expect(vars.job_qusetion_content).toContain("What is your hourly rate?");
+    expect(DEFAULT_PROMPTS.email_draft.user).toContain("{{job_qusetion_content}}");
   });
 
   it("uses the complete available job post and labels truncation", () => {
@@ -265,6 +289,8 @@ describe("ppd_document prompt and gap wording", () => {
     expect(raw).not.toMatch(/[^\x00-\x7F]/);
     const example = JSON.parse(raw) as ProposalPpd;
     expect(ppdScheduleWarnings(example)).toEqual([]);
+    const approach = example.sections.find((section) => section.id === "approach");
+    expect(approach?.blocks.find((block) => block.type === "numberedSteps")?.type).toBe("numberedSteps");
   });
 });
 

@@ -23,8 +23,11 @@ describe("email draft prompt", () => {
     expect(prompt.system).toContain("Answer EVERY question or direct request");
     expect(prompt.system).toContain("Use web search");
     expect(prompt.user).toContain("{{job_questions}}");
+    expect(prompt.user).toContain("{{job_qusetion_content}}");
     expect(prompt.user).toContain("{{research_notes}}");
     expect(prompt.user).toContain("{{ppd_summary}}");
+    expect(prompt.user).toContain("{{ppd_timeline}}");
+    expect(prompt.user).toContain("{{ppd_budget}}");
   });
 
   it("requires live app examples, never reference/documentation pages", () => {
@@ -44,7 +47,9 @@ describe("email draft prompt", () => {
     expect(prompt.system).toContain('"My approach would be:"');
     expect(prompt.system).toContain("product-specific quality note");
     expect(prompt.system).toContain('"Why work with me" paragraph');
-    expect(prompt.system).toContain("week-by-week");
+    expect(prompt.system).toContain("ordered feature/delivery steps");
+    expect(prompt.system).toContain("truthful availability");
+    expect(prompt.system).toContain("Never quote below USD 25/hour");
     expect(prompt.system).toContain("15-minute meeting");
     expect(prompt.user).toContain("REQUIRED EMAIL CONTENT");
     expect(prompt.user).toContain("The server appends the sender profile signature after the body");
@@ -83,6 +88,21 @@ describe("email spam safety", () => {
     expect(plainEmailText("Hi \u2764\ufe0f, thanks \ud83d\ude4f and \ud83d\ude00")).toBe("Hi \u2764\ufe0f, thanks \ud83d\ude4f and");
   });
 
+  it("preserves each supplied single newline as its own formatted line", () => {
+    const email = sanitizeEmail({
+      email: {
+        subject: "Project update",
+        content: "Hi Sam,\\nI can implement the import flow.\\nI will add validation and targeted tests.\\nThe PDF proposal is attached. Can we meet for 15 minutes this week?",
+      },
+    }, { jobTitle: "Project update", ppd: undefined as never });
+    expect(email.content.split("\n").slice(0, 4)).toEqual([
+      "Hi Sam,",
+      "I can implement the import flow.",
+      "I will add validation and targeted tests.",
+      "The PDF proposal is attached. Can we meet for 15 minutes this week?",
+    ]);
+  });
+
   it("keeps the exclamation mark inside a link URL", () => {
     expect(plainEmailText("See [Docs](https://example.com/a!b) now!")).toBe("See [Docs](https://example.com/a!b) now.");
   });
@@ -90,6 +110,22 @@ describe("email spam safety", () => {
   it("cleans copied HTML space entities and Markdown backslashes but preserves newlines", () => {
     expect(plainEmailText(String.raw`&#x20; [Live app]\\(https\\://example.com/app)\\nNext paragraph`))
       .toBe("[Live app](https://example.com/app)\nNext paragraph");
+  });
+
+  it("enforces the hourly floor in email text without changing fixed-scope totals", () => {
+    const email = sanitizeEmail({
+      email: {
+        subject: "Project estimate",
+        content: "My rate is USD 20 to 30/hour, with an indicative fixed project total of USD 2,000.",
+      },
+    }, { jobTitle: "Project estimate", ppd: undefined as never });
+    expect(email.content).toContain("USD 25 to 30/hour");
+    expect(email.content).toContain("USD 2,000");
+
+    const belowFloor = sanitizeEmail({
+      email: { subject: "Project estimate", content: "My rate is USD 20/hour." },
+    }, { jobTitle: "Project estimate", ppd: undefined as never });
+    expect(belowFloor.content).toContain("USD 25/hour");
   });
 
   it("keeps at most three body links and never emits a dash in the subject or body", () => {
@@ -176,6 +212,14 @@ describe("email research and gap rules", () => {
   it("sends an email with no links instead of failing", () => {
     const email = sanitizeEmail({ email: { subject: "Phone build", content: "Hi Sam,\n\nI can build it in six weeks." } }, emailCtx);
     expect(email.content).toContain("I can build it in six weeks.");
+  });
+
+  it("raises explicit hourly email quotes below $25 to the floor", () => {
+    const email = sanitizeEmail({
+      email: { subject: "Project scope", content: "My rate is USD 20/hour, with a lean fixed-scope estimate." },
+    }, { jobTitle: "Project scope", ppd: undefined as never });
+    expect(email.content).toContain("USD 25/hour");
+    expect(email.content).not.toContain("USD 20/hour");
   });
 
   it("strips reference, case-study, portfolio and documentation URLs", () => {

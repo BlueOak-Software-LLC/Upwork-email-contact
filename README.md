@@ -522,15 +522,16 @@ suppressed centrally in `src/lib/logger.ts`; set `LOG_LEVEL=debug` to see the
 full trail while debugging. The `EMAIL_PROVIDER=log` dry run no longer prints the
 message body either — the row at `/emails` is the record.
 
-The default PPD prompt asks for 450–700 words in 4–6 sections, and explicitly
-forbids company branding, invented case studies and bracketed placeholders. The
-default email prompt asks for 180–260 technical words (up to 380 when there are
-five or more questions), uses web search only for real official product/app-store
-references (never presented as the writer's own work), puts those links inline
-in the experience/approach paragraph, and answers
-every question in the client's order before the single 15-minute-call ask.
-When the post contains direct questions, `extractQuestions()` sends them as
-`{{job_questions}}` and the prompt requires one direct answer per question.
+The default PPD prompt asks for a concise 400–600-word document in up to six
+sections, and explicitly forbids company branding, invented case studies and
+bracketed placeholders. Its approach is an ordered feature/delivery sequence,
+not a weekly plan; the job-specific timeline and lean budget appear near the
+bottom. Hourly quotes must respect the USD 25/hour floor. The default email
+prompt uses web search for verified live-product examples (never presented as
+the writer's own work), follows the reviewed PPD's approach, and includes its
+timeline and budget, truthful availability, answers to post questions, and one
+15-minute meeting request. Direct questions are sent as `{{job_questions}}`;
+supplied screening text is passed as `{{job_qusetion_content}}`.
 
 The default email prompt does three things a model usually skips:
 
@@ -544,7 +545,8 @@ The default email prompt does three things a model usually skips:
    (`experience_summary` / `skills`). Invented employers, metrics or years are
    forbidden.
 3. **Answers every direct question** from the job post, in order, before asking
-   for a call. The client should not have to repeat the brief.
+   for a call. Supplied screening content is also passed into email drafting, and
+   the client should not have to repeat the brief.
 
 **Follow-ups** are separate `email_drafts` rows: `sequence` (1, 2, …),
 `parent_draft_id` and `purpose` (`initial`/`follow_up`). A follow-up is offered

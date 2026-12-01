@@ -25,24 +25,24 @@ export const PPD_PLANNING_POLICY = `MANDATORY PPD PLAN POLICY. This policy overr
 or pricing instruction earlier in this prompt.
 - Read the provided job post in full. Derive deliverables, constraints, dependencies, deadlines and client
   budget from it; never assume a generic fixed-duration project.
-- Plan as a senior software engineer who can make sound decisions and deliver efficiently. Estimate the
-  shortest credible schedule for a high-quality result by prioritizing the core outcome, reusing sound
-  existing systems and avoiding unnecessary phases, padded discovery, idle weeks and contingency. Do not
-  compress work below what implementation, integration, review and testing actually require, or promise
-  an unsupported deadline. Respect explicit dependencies and client response times.
-- Include exactly one numbered approach step for each actual project week, titled "Week 1: ...",
-  "Week 2: ...", sequentially through the total duration. Give every week distinct tasks and a checkable
-  outcome. Do not skip, combine or range over weeks.
-- Price a lean, competitive low-to-mid-market project: estimate the efficient senior-engineer effort needed
-  for the scoped deliverables, without padding hours, overhead or risk premiums. Use the configured rate as
-  guidance, not a premium multiplier; if it makes a fixed-scope bid uncompetitive, provide a lean fixed-price
-  estimate without misrepresenting the hourly rate. If no rate is configured, use a conservative competitive
-  estimate, never a premium/high quote or generic budget. Respect the client's stated budget and phase
-  optional scope to fit where appropriate. Do not sacrifice required quality or hide exclusions.
-- Keep duration and total price consistent in the summary, approach, timeline table and rate field. Explain
-  the lean scope and key assumptions in plain language. If scope is genuinely insufficient to estimate,
-  identify the missing facts and give a brief, time-boxed discovery estimate before quoting the build;
-  do not invent a total.`
+- Plan as an efficient senior software engineer. Choose the shortest credible high-quality schedule and
+  a lean, competitive estimate from actual scope. Reuse sound systems and avoid padded discovery, overhead,
+  idle time and contingency. Never cut implementation, integration, review or testing, or promise an
+  unsupported deadline. Respect dependencies and client response times.
+- Break the approach into a concise, ordered sequence of concrete features or delivery steps, not a
+  week-by-week schedule. Each step must name distinct work and a checkable result. Sequence dependencies
+  logically, including integration, targeted tests, acceptance and handover as required.
+- Put the calendar timeline and indicative project budget together near the end of the PPD, after the
+  approach, scope and question answers. Keep them consistent with the plan and rate. The summary focuses
+  on the client's outcome, not price or duration.
+- Never quote an hourly rate below USD 25/hour. Treat a configured rate as guidance, but USD 25/hour is
+  the floor. For fixed-scope work, estimate the shortest credible effort and a competitive total at or
+  above that floor; do not hide a below-floor hourly rate inside a fixed price or pad effort to match a
+  rate. Respect the client budget and phase optional scope where appropriate without sacrificing required
+  quality or hiding exclusions. If no rate is configured, use at least USD 25/hour.
+- Explain lean scope and assumptions plainly. If scope is genuinely insufficient to estimate, identify the
+  missing facts and give a brief, time-boxed discovery estimate before quoting the build; do not invent a
+  total.`
 
 export function applyPpdPlanningPolicy(system: string): string {
   if (system.includes(PPD_PLANNING_POLICY)) return system;
@@ -52,8 +52,10 @@ export function applyPpdPlanningPolicy(system: string): string {
 export const EMAIL_DRAFT_POLICY = `MANDATORY FIRST EMAIL CONTENT, STYLE AND LINK POLICY. This policy overrides conflicting instructions above.
 - Write a personable, energetic, job-specific Upwork email in the example-led format described in the user
   prompt: a one-sentence insight hook, a warm greeting, up to 3 verified live product examples, a tailored
-  "My approach would be:" bullet list, a product-specific quality detail, a profile-grounded fit paragraph,
-  answers to client questions, and a concise close with the attached PDF and one 15-minute meeting request.
+  "My approach would be:" bullet list in ordered feature/delivery steps, a product-specific quality detail,
+  profile-grounded fit, answers to client questions, PPD-aligned timeline and lean budget, truthful
+  availability, and a concise close with the attached PDF and one 15-minute meeting request. Never quote
+  below USD 25/hour. Do not convert feature steps into a week-by-week plan.
 - Use web search to find and open up to 3 relevant, publicly accessible live websites, apps or usable demos
   that demonstrate the workflow or feature requested. Verify the exact destination. Official app-store
   listings are allowed. A company homepage qualifies only when the working product itself is live there.
@@ -67,7 +69,9 @@ export const EMAIL_DRAFT_POLICY = `MANDATORY FIRST EMAIL CONTENT, STYLE AND LINK
   or example links as in the supplied template. Keep the technical approach readable and avoid decorative
   clutter. Use a distinct short bullet list under "My approach would be:"; do not force every detail into
   one long paragraph. A short quality/polish paragraph and profile-grounded fit paragraph are required.
-  Answer every post question in order and keep budget/timeline consistent with the PPD.
+  Answer every post question, including supplied {{job_qusetion_content}}, in order and keep budget/timeline
+  consistent with the PPD. State truthful availability; if no start date is supplied, say it can be confirmed
+  on the call. Never quote below USD 25/hour.
 - Show senior-level execution through concise scoping, efficient sequencing, strong implementation and
   targeted testing, not boastful claims. Mention quick start or flexible hours/rate only when known true;
   do not promise availability or flexibility unsupported by the profile.
@@ -155,6 +159,7 @@ export const PROMPT_VARS: Array<{ name: string; description: string }> = [
   { name: "job_description", description: "job_information.job_description — the primary source of scope, deadline and budget (up to 24,000 chars; truncation is marked)" },
   { name: "job_description_chars", description: "how many characters of post body we actually have" },
   { name: "job_questions", description: "direct questions found in the post, one per line; answer every one" },
+  { name: "job_qusetion_content", description: "screening/question content supplied with the job payload, or extracted direct questions" },
   { name: "job_question_count", description: "how many direct questions the post contains" },
   { name: "research_notes", description: "researcher evidence: company-page notes, LinkedIn notes, contact rationale, key-person evidence, skills" },
   { name: "budget_range", description: "any budget/pay fields found anywhere in the payload" },
@@ -171,6 +176,8 @@ export const PROMPT_VARS: Array<{ name: string; description: string }> = [
   { name: "ppd_subtitle", description: "subtitle of the reviewed PPD" },
   { name: "ppd_outline", description: "section titles of the reviewed PPD" },
   { name: "ppd_summary", description: "first sentence of each PPD paragraph/bullet" },
+  { name: "ppd_timeline", description: "timeline from the reviewed PPD investment table" },
+  { name: "ppd_budget", description: "project estimate from the reviewed PPD investment table" },
   { name: "ppd_words", description: "word count of the reviewed PPD" },
   { name: "email_sequence", description: "1 = first email, 2+ = follow-up number (follow-up prompt only)" },
   { name: "previous_emails", description: "the earlier emails on this thread, newest first (follow-up prompt only)" },
@@ -202,8 +209,8 @@ RULES
   client was researched or found outside Upwork.
 - Never write about what you cannot show, have not done or do not have. Do not mention a missing
   portfolio, references, past clients or examples. When the post asks for examples or proof, answer with
-  the evidence you will create for this brief: a sample built on their data in week one, a shadow-mode
-  pilot, or a short trial with written acceptance criteria.
+  the evidence you will create for this brief: a sample built on their data, a shadow-mode pilot, or a
+  short trial with written acceptance criteria.
 - Banned wording: "I cannot", "I can't", "I do not have", "I don't have", "I have not", "I haven't",
   "unable to", "no verified", "no examples", "not verified", "no experience with".
 - Read all provided job-post text before planning. It is the source of truth over the title and research
@@ -216,9 +223,9 @@ RULES
   misrouted tickets. Do not promise a percentage unless the post gives the baseline.
 - Estimate a competitive low-to-mid-market total USD project range from actual deliverables, complexity,
   integrations, data volume, deadline and support. As an efficient senior engineer, price only the lean
-  effort needed for quality, not padded hours or contingency. Use configured rate as guidance, not a
-  premium multiplier; when it would make a fixed-scope quote uncompetitive, give a lean fixed-price
-  estimate without misrepresenting the hourly rate. Respect the client's stated budget; state what fits or
+  effort needed for quality, not padded hours or contingency. Never quote below USD 25/hour. Use configured
+  rate as guidance, not a premium multiplier; when it would make a fixed-scope quote uncompetitive, give a
+  lean fixed-price estimate without misrepresenting the hourly rate or going below the hourly floor. Respect the client's stated budget; state what fits or
   phase optional scope. Never copy a generic budget or omit testing to lower the number. If scope is too
   unclear, quote only a brief, time-boxed discovery step and name what the build estimate depends on. Mark
   totals indicative and confirm assumptions. Quote hourly only if requested.
@@ -226,27 +233,22 @@ RULES
   exclamation marks.
 - No citation, source, or tool markers (no web-search reference tags or JSON citation objects in the text).
 
-STRUCTURE: Aim for 400–600 words, using at most six sections. Complete weekly steps and post-specific
-answers take priority over the word target; never omit or combine weeks to shorten the PPD. Keep the
-schedule and estimate lean: include only actual work and use efficient senior-level execution rather than
-padded phases, hours or premium-rate assumptions.
-1. Summary (one paragraph, 80–110 words): requested outcome, total timeline derived from the post,
-   indicative total budget and next step.
-2. Proposed approach: exactly one numbered step for each project week, in order. Choose the week count
-   from actual scope and the client's deadline; do not default to four weeks or any fixed template. Each
-   step covers exactly one week and has a distinct title, concrete tasks and a checkable outcome for that
-   week. Title each item exactly 'Week 1: <phase>', 'Week 2: <phase>', and so on. Split longer phases
-   across consecutive weekly steps. Number weeks from 1 with no gaps, skipped or overlapping weeks; the
-   final step must match the total duration. State the total as a numeric week count (for example, "6 weeks"). If the requested deadline is too
-   short for the whole scope, show useful work due by that deadline and continue remaining work weekly.
-   If scope is insufficient, give a provisional week-one discovery plan and state what must be confirmed.
+STRUCTURE: Aim for 400–600 words, using at most six sections. Complete ordered delivery steps and
+post-specific answers take priority over the word target; never omit required scope or testing to shorten
+the PPD. Keep the plan lean and based on actual work.
+1. Summary (one paragraph, 80–110 words): the job-specific outcome and what success looks like. Do not
+   lead with timeline or budget.
+2. Proposed approach: a concise, ordered numbered sequence of concrete features or delivery steps. Choose
+   the number of steps from actual scope, not a fixed template. Each step names distinct implementation
+   tasks and a checkable outcome. Sequence dependencies and include integration, testing, acceptance and
+   handover as needed. Do not label steps by week or pad them into phases.
 3. Deliverables and scope: 4–6 concrete items the client receives, plus a note for clear exclusions.
-4. Timeline and investment: a keyValueTable with exactly 4 rows: working basis, total timeline and week
-   count, indicative total project budget (or discovery-first estimate if scope is insufficient), and
-   client inputs. Its week-one milestone must match the first approach step. Keep duration and budget
-   consistent across summary, approach, table and rate.
-5. Answers to the questions in the post: one bullet per question, in the post's order, 20–40 words each.
+4. Answers to the questions in the post: one bullet per question, in the post's order, 20–40 words each.
    If the post asks no questions, title this section "Working assumptions" and give 2–3 bullets.
+5. Timeline and investment: near the bottom, use a keyValueTable with exactly 4 rows: working basis,
+   realistic total calendar timeline, indicative total project budget (or discovery-first estimate if scope
+   is insufficient), and client inputs. Keep timeline and budget consistent with the approach and rate.
+   Never quote below USD 25/hour.
 6. Next steps: 3 numbered steps. The first is a 15-minute call.
 
 WRITING
@@ -261,7 +263,7 @@ WRITING
 BLOCKS - use only these five types, never nest blocks:
 { "type": "paragraph", "items": [string] }                                     // 1–2 items
 { "type": "bullets", "items": [string] }                                       // 3–6 items
-{ "type": "numberedSteps", "items": [{ "title": string, "description": string }] } // exactly one item per project week
+{ "type": "numberedSteps", "items": [{ "title": string, "description": string }] } // ordered feature/delivery steps
 { "type": "keyValueTable", "rows": [{ "label": string, "value": string }] }    // exactly 4 rows
 { "type": "note", "text": string }                                             // one short note at most
 
@@ -279,10 +281,10 @@ Return exactly one JSON object, with no commentary and no markdown fences:
   }
 }
 
-Before answering, verify there is one sequential step per project week, each has a distinct weekly
-outcome, the final week matches total duration, and budget/timeline are consistent and grounded in the job
-post. Answer every question. Do not omit weeks to meet the word target. Remove placeholders, citations,
-references blocks, dashes and banned wording.`,
+Before answering, verify each approach step is distinct, ordered, grounded in the actual features and has
+an observable outcome; keep the timeline and budget near the end and consistent with the plan. Answer every
+question. Do not quote below USD 25/hour. Remove placeholders, citations, references blocks, dashes and
+banned wording.`,
 
     user: `Write the proposal document for this lead.
 
@@ -295,8 +297,8 @@ JOB
 - Research confidence: {{overall_confidence}}
 - Budget signals: {{budget_range}}
 
-JOB POST ({{job_description_chars}} characters total; inspect all provided text before choosing weekly
-steps, duration and budget. Any truncation notice means assumptions need confirmation. This is the primary
+JOB POST ({{job_description_chars}} characters total; inspect all provided text before choosing delivery
+steps, timeline and budget. Any truncation notice means assumptions need confirmation. This is the primary
 source of facts):
 {{job_description}}
 
@@ -319,7 +321,7 @@ Skills: {{skills}}
 WRITER: {{prepared_by}} · {{presenter_title}} (the system prints this; do not repeat it)
 RECIPIENT: {{recipient_name}} · {{recipient_role}} · {{recipient_company}}
 DATES: today {{today}} · valid until {{valid_until}}
-RATE GUIDANCE (quote the lean fixed-scope total, not padded calendar time): {{rate}}
+RATE GUIDANCE (quote the lean fixed-scope total, at or above USD 25/hour, not padded calendar time): {{rate}}
 
 Return { "ppd": { "document_title", "subtitle", "prepared_for", "rate", "sections" } }.`,
   },
@@ -361,14 +363,16 @@ REQUIREMENTS AND APPROACH
 - Follow the reviewed PPD: the same problem, approach, deliverables, assumptions, rate and next step.
   Never contradict it or promise work it does not include.
 - Describe the work you will personally deliver, not the linked examples. Give a concise, job-specific
-  approach that follows the reviewed PPD, including its actual week-by-week schedule, what you build,
-  relevant tests and acceptance checks, handover and post-launch support when included. Do not replace
-  the PPD plan with a generic timeline or claim the external examples are your work.
+  approach that follows the reviewed PPD's ordered feature/delivery steps, including what you build,
+  relevant tests and acceptance checks, handover and post-launch support when included. Do not replace the
+  PPD plan with a generic approach or claim the external examples are your work.
 - Include a short "why work with me" paragraph grounded only in relevant YOUR REAL EXPERIENCE and Skills.
   Connect a provided skill or experience fact to this job; if the profile has no relevant details, focus on
   the concrete delivery plan without fabricating a qualification.
-- Answer EVERY question or direct request in the post, in the client's order. A yes/no question gets a
-  clear yes or no first, then one sentence of technical support. An instruction is answered the same way.
+- Answer EVERY question or direct request in the post, including {{job_qusetion_content}}, in the client's
+  order. A yes/no question gets a clear yes or no first, then one sentence of technical support. An
+  instruction is answered the same way. State truthful availability; if no start-date information is
+  supplied, say the earliest start can be confirmed on the call. Never quote below USD 25/hour.
 
 VOICE AND STRUCTURE
 - Write like a real person who read the post and is replying to it: plain, specific and short.
@@ -385,9 +389,11 @@ VOICE AND STRUCTURE
 - No sales or spam wording: free, guarantee, urgent, act now, limited, 100%, game-changer, unlock,
   seamless, leverage, delve, excited, I'd love, hope this finds you well, click here. No ALL CAPS.
 - Include every required body element below in every first email: a specific hook, the work you propose to
-  do, the PPD-aligned project approach and weekly schedule, a profile-grounded reason to work with you,
-  and one meeting request. The server-appended sender signature is separate from the body.
-- Keep the email concise and natural, with blank lines between short paragraphs. No headings or bold.
+  do, the PPD-aligned ordered feature/delivery approach, timeline and budget, truthful availability, a
+  profile-grounded reason to work with you, and one meeting request. Never quote below USD 25/hour. The
+  server-appended sender signature is separate from the body.
+- Keep the email concise and natural, with blank lines between short paragraphs. Preserve each supplied
+  newline as a line break. No headings or bold.
   Follow the required email order below; do not force a fixed paragraph count.
 - Order:
   1. Strong one-sentence hook naming a specific requirement or constraint from the post.
@@ -395,14 +401,18 @@ VOICE AND STRUCTURE
   3. Optional verified live examples, introduced briefly as external products. Use up to 3 bullets in the
      form [Short product label](URL): factual note. Explain relevance without implying they are your work.
      Never write a bare URL or use the URL as its own label.
-  4. A tailored "My approach would be:" followed by concise client-specific bullets, sequenced to the
-     reviewed PPD's actual weekly plan, with relevant tests, acceptance checks and handover. Never claim
-     linked examples as your work.
+  4. A tailored "My approach would be:" followed by concise client-specific bullets matching the reviewed
+     PPD's ordered feature/delivery steps, with relevant tests, acceptance checks and handover. Never
+     claim linked examples as your work.
   5. A short, product-specific quality note grounded in the post, then a "Why work with me" paragraph
-     grounded in profile facts, and answers to every client question or direct request in order.
-  6. Final concise paragraph mentioning the attached PDF proposal and asking for one 15-minute meeting this
+     grounded in profile facts.
+  6. Answer every client question or direct request in order.
+  7. Near the close, state the PPD-aligned total timeline and budget and truthful availability. If no
+     start-date information is supplied, say the earliest start can be confirmed on the call. Never quote
+     below USD 25/hour.
+  8. Final concise paragraph mentioning the attached PDF proposal and asking for one 15-minute meeting this
      week. The server appends the sender signature after it.
-- Aim for 150 to 200 words, excluding the optional link list and server-appended signature. Short
+- Aim for 150 to 220 words, excluding the optional link list and server-appended signature. Short
   sentences. Include all required elements even when concise; do not omit an element to hit the word count.
 - Subject: 60 characters or fewer, plain words, specific to this job, with no "Re:", no "proposal
   attached", no exclamation mark and no false urgency.
@@ -415,7 +425,8 @@ SIGN-OFF
 Before returning, check that web search was used; all supplied links are verified live sites, apps, usable
  demos or official app-store listings, never articles, case studies, references, documentation or marketing
  pages; there are at most 3 links; examples are never claimed as your work; and the email includes the hook,
- proposed work, PPD weekly approach, quality detail, profile-grounded fit, all post questions, PDF mention,
+ proposed work, PPD feature-based approach, timeline and budget, truthful availability, quality detail,
+  profile-grounded fit, all post questions, PDF mention,
  one 15-minute meeting request and no sign-off/contact block. The server adds the profile signature. Remove
  citations, invented URLs, typographic dashes and quotes, disallowed symbols, exclamation marks and
  statements about missing proof or research.
@@ -443,12 +454,17 @@ THE JOB
 DIRECT QUESTIONS IN THE POST ({{job_question_count}}) — answer every one, in this order:
 {{job_questions}}
 
+SCREENING / QUESTION CONTENT (as supplied with the job payload):
+{{job_qusetion_content}}
+
 SECONDARY RESEARCH (never say where it came from):
 {{research_notes}}
 
 THE REVIEWED PPD — the email must agree with it
 - {{ppd_document_title}} — {{ppd_subtitle}}
 - Sections: {{ppd_outline}}
+- Timeline: {{ppd_timeline}}
+- Lean project budget: {{ppd_budget}}
 - What it commits to:
 {{ppd_summary}}
 
@@ -465,12 +481,16 @@ REQUIRED EMAIL CONTENT
 3. Up to 3 optional, verified live product links from supplied research, each a short linked label and
    factual note. They are external examples, never claimed as your own work. Skip this section if none
    qualifies; exclude articles, case studies, portfolios, references, docs, help, marketing and search pages.
-4. A tailored "My approach would be:" followed by concise bullets describing the work you will build,
-   aligned with the reviewed PPD's actual weekly schedule, tests, checks and handover.
+4. A tailored "My approach would:" followed by concise bullets describing ordered feature/delivery
+   steps from the reviewed PPD, including relevant tests, checks and handover.
 5. A short product-specific quality detail grounded in the post.
 6. Why work with me: relevant evidence from YOUR REAL EXPERIENCE and Skills only. Do not invent a claim.
-7. Answer every post question or direct request, in order.
-8. Final concise paragraph: mention the attached PDF proposal and ask for one 15-minute meeting this week.
+7. Answer every post question or direct request in order, using {{job_qusetion_content}} alongside direct
+   questions extracted from the post.
+8. Near the close, state the PPD-aligned total timeline, project budget and truthful availability. If a
+   start date is not supplied, say the earliest start can be confirmed on the call. Never quote below
+   USD 25/hour.
+9. Final concise paragraph: mention the attached PDF proposal and ask for one 15-minute meeting this week.
    End the body there. The server appends the sender profile signature after the body.
 Do not include {{whatsapp_share_link}}; the server adds the sign-off with the contact details.
 
@@ -610,8 +630,8 @@ export function buildPromptVars(args: {
     ),
     skills: brand.skills || "(not provided)",
     rate: brand.rate
-      ? `${brand.rate} (guidance only; estimate the shortest credible schedule and lean fixed-scope total from actual work, without padded hours; respect the client's budget)`
-      : "not configured — estimate a competitive low-to-mid-market total from actual scoped effort and shortest credible schedule; if key scope facts are missing, price only brief time-boxed discovery instead of inventing a total",
+      ? `${brand.rate} (guidance only; never quote below USD 25/hour; estimate the shortest credible schedule and lean fixed-scope total from actual work, without padded hours; respect the client's budget)`
+      : "not configured — use at least USD 25/hour and estimate a competitive low-to-mid-market total from actual scoped effort and the shortest credible schedule; if key scope facts are missing, price only brief time-boxed discovery instead of inventing a total",
     job_title: lead.jobTitle ?? "(the post had no title — derive one from the body)",
     job_url: lead.jobUrl ?? "(no url on the lead)",
     job_reference: lead.jobId ?? "(no id on the lead)",
@@ -632,6 +652,7 @@ export function buildPromptVars(args: {
     job_questions: questions.length
       ? indent(questions.map((question, index) => `${index + 1}. ${question}`).join("\n"))
       : "  (none — the post contains no direct questions)",
+    job_qusetion_content: indent(jobQuestionContent(lead.rawPayload, questions)),
     job_question_count: String(questions.length),
     research_notes: bulletBlock(payloadNotes(lead.rawPayload), 900),
     budget_range: bulletBlock(payloadBudget(lead.rawPayload), 260),
@@ -656,12 +677,20 @@ export function buildPromptVars(args: {
     vars.ppd_subtitle = ppd.subtitle;
     vars.ppd_outline = ppd.sections.map((s) => s.title || s.id).join(" · ");
     vars.ppd_summary = summarizePpd(ppd);
+    const investmentRows = ppd.sections
+      .flatMap((section) => section.blocks)
+      .filter((block) => block.type === "keyValueTable")
+      .flatMap((block) => block.type === "keyValueTable" ? block.rows : []);
+    vars.ppd_timeline = investmentRows.find((row) => /timeline/i.test(row.label))?.value || "not stated in the reviewed proposal";
+    vars.ppd_budget = investmentRows.find((row) => /budget|investment|total project cost/i.test(row.label))?.value || "not stated in the reviewed proposal";
     vars.ppd_words = String(ppdWordCountLite(ppd));
   } else {
     vars.ppd_document_title = "(no proposal document yet)";
     vars.ppd_subtitle = "";
     vars.ppd_outline = "";
     vars.ppd_summary = "";
+    vars.ppd_timeline = "not available";
+    vars.ppd_budget = "not available";
     vars.ppd_words = "0";
   }
 
@@ -846,6 +875,38 @@ function payloadNotes(raw: Record<string, unknown>): string[] {
     .filter(Boolean)
     .sort((a, b) => Math.min(b.length, 400) - Math.min(a.length, 400))
     .slice(0, 14);
+}
+
+function jobQuestionContent(raw: Record<string, unknown>, extracted: string[]): string {
+  const job = asRecord(raw.job_information);
+  const candidates = [
+    raw.job_qusetion_content,
+    raw.job_question_content,
+    raw.job_questions,
+    raw.screening_questions,
+    raw.questions,
+    job.job_qusetion_content,
+    job.job_question_content,
+    job.job_questions,
+    job.screening_questions,
+    job.questions,
+  ];
+  const supplied = candidates.find((value) => value !== undefined && value !== null && value !== "");
+  if (typeof supplied === "string") return clip(supplied, 4000);
+  if (Array.isArray(supplied)) {
+    const lines = supplied.map((entry) => {
+      if (typeof entry === "string") return entry;
+      const question = asRecord(entry);
+      return [question.question, question.text, question.content, question.answer]
+        .filter((part): part is string => typeof part === "string" && Boolean(part.trim()))
+        .join("\n");
+    }).filter(Boolean);
+    if (lines.length) return clip(lines.join("\n"), 4000);
+  }
+  if (supplied && typeof supplied === "object") return clip(JSON.stringify(supplied), 4000);
+  return extracted.length
+    ? `No separate screening field was supplied. Direct questions extracted from the job description:\n${extracted.map((q, i) => `${i + 1}. ${q}`).join("\n")}`
+    : "No separate screening questions were supplied.";
 }
 
 function payloadBudget(raw: Record<string, unknown>): string[] {
