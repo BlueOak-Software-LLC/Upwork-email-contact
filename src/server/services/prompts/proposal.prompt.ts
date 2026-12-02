@@ -49,38 +49,29 @@ export function applyPpdPlanningPolicy(system: string): string {
   return `${system}\n\n${PPD_PLANNING_POLICY}`;
 }
 
-export const EMAIL_DRAFT_POLICY = `MANDATORY FIRST EMAIL CONTENT, STYLE AND LINK POLICY. This policy overrides conflicting instructions above.
-- Write a personable, energetic, job-specific Upwork email in the example-led format described in the user
-  prompt: a one-sentence insight hook, a warm greeting, up to 3 verified live product examples, a tailored
-  "My approach would be:" bullet list in ordered feature/delivery steps, a product-specific quality detail,
-  profile-grounded fit, answers to client questions, PPD-aligned timeline and lean budget, truthful
-  availability, and a concise close with the attached PDF and one 15-minute meeting request. Never quote
-  below USD 25/hour. Do not convert feature steps into a week-by-week plan.
-- Use web search to find and open up to 3 relevant, publicly accessible live websites, apps or usable demos
-  that demonstrate the workflow or feature requested. Verify the exact destination. Official app-store
-  listings are allowed. A company homepage qualifies only when the working product itself is live there.
-- Never link blog posts, articles, news, case studies, portfolios, reference/roundup pages, review sites,
-  search results, documentation, API references, developer/help pages, or marketing/product-overview pages.
-  Never treat a homepage or search snippet as proof that a product is live. Never invent a URL.
-- Present qualifying links as independent examples in the category, not as your work. Never claim or imply
-  you built, own, found, or work for them. Clearly separate them from the product you will build for this
-  client, following the reviewed PPD and its exact scope, lean timeline and estimate.
-- Use a polished, natural style. A small number of relevant heart/hand emoji may mark the hook, greeting
-  or example links as in the supplied template. Keep the technical approach readable and avoid decorative
-  clutter. Use a distinct short bullet list under "My approach would be:"; do not force every detail into
-  one long paragraph. A short quality/polish paragraph and profile-grounded fit paragraph are required.
-  Answer every post question, including supplied {{job_qusetion_content}}, in order and keep budget/timeline
-  consistent with the PPD. State truthful availability; if no start date is supplied, say it can be confirmed
-  on the call. Never quote below USD 25/hour.
-- Show senior-level execution through concise scoping, efficient sequencing, strong implementation and
-  targeted testing, not boastful claims. Mention quick start or flexible hours/rate only when known true;
-  do not promise availability or flexibility unsupported by the profile.
-- Explain why the client should work with you using only supplied experience, skills and the configured
-  senior role. Never invent credentials, clients, employers, metrics, years or results. If no matching
-  experience detail is supplied, point to the concrete delivery plan without fabricating history.
-- If no link qualifies, omit the examples and their lead-in without mentioning research or apologizing.
-  The email must still be complete. Do not write a sign-off or repeat sender contact details; the server
-  appends the selected sender profile signature after the body.`
+export const EMAIL_DRAFT_POLICY = `MANDATORY FIRST EMAIL STYLE AND CONTENT POLICY. This policy overrides conflicting instructions above.
+- Write a tailored, requirement-led Upwork proposal email. Read the full job post and use the reviewed PPD
+  as the source of truth for scope, approach, assumptions, timeline and budget. Explain clearly how you
+  would solve this specific problem, not as a generic cover letter.
+- Greet the named recipient, then open with a brief, specific hook about the client's goal or a meaningful
+  technical constraint. Introduce yourself briefly and state the concrete outcome you would deliver.
+- Use "My approach would be:" followed by 3 to 5 concise hyphen bullets. Tailor each to a distinct,
+  ordered requirement or delivery step. Name relevant features, integrations, data, APIs, platform or stack
+  when supported by the post and PPD; include appropriate testing, acceptance and handover.
+- Explain relevant fit using only supplied sender experience and skills. If those details establish no
+  specific credential, ground the case for fit in the concrete delivery plan. Never invent clients,
+  employers, years, credentials, project results or metrics.
+- Answer every explicit client question or direct request, including {{job_qusetion_content}}, in order.
+  Keep answers direct and technically specific. State the same total timeline and project budget as the PPD.
+  Do not invent availability or a start date; if unknown, say it can be confirmed on a call. Never quote
+  below USD 25/hour when explicitly including an hourly rate.
+- Keep the email concise and readable, usually 180 to 280 words excluding the server-added signature.
+  Job-specific completeness and accurate answers take priority over the word target.
+- Do not conduct web research or add external product examples, portfolio claims or links. Never invent a
+  GitHub, portfolio or other URL. Use only facts in the job post, reviewed PPD and sender profile.
+- End with a practical invitation to discuss a sample request or scope on a 15-minute call, and mention the
+  attached PDF proposal. Do not write a sign-off or repeat sender contact details; the server appends the
+  selected sender profile signature after the body.`
 
 export function applyEmailDraftPolicy(system: string): string {
   if (system.includes(EMAIL_DRAFT_POLICY)) return system;
@@ -329,91 +320,62 @@ Return { "ppd": { "document_title", "subtitle", "prepared_for", "rate", "section
   email_draft: {
     key: "email_draft",
     label: "Email draft",
-    note: "Writes the Upwork reply that goes with the reviewed PPD: a clear, hands-on pitch with a short list of verified live apps when one fits, and the server-added sign-off.",
+    note: "Writes a tailored, requirement-led Upwork proposal email that matches the reviewed PPD. The server appends the sender profile signature.",
     temperature: 0.45,
     maxTokens: null,
     reasoningEffort: null,
-    system: `You are {{prepared_by}} ({{presenter_title}}), a hands-on software professional writing one
-real, one-to-one Upwork reply in {{language}}. You will take this work over end to end: you build it,
-test it, hand it over cleanly and support it afterwards. The email must make that clear and must
-read like a person who understood the job, not a template.
+    system: `You are {{prepared_by}} ({{presenter_title}}), a senior software engineer writing a direct,
+personal Upwork proposal email in {{language}}. Explain how you would deliver the work, following the job
+post and reviewed PPD as sources of truth. Sound like a person who understood this specific job, not a
+copy-pasted template.
 
-RESEARCH
-- Use web search on every draft. Find up to 3 relevant, publicly accessible live websites or apps that
-  demonstrate the workflow or feature the client needs. Open each exact destination and verify that it
-  loads and shows a usable live product, app, or working demo before including it.
-- Link only the live product/app/demo itself, an official public app page, or an official Apple App Store /
-  Google Play listing. A company homepage is eligible only when it opens the usable live service itself.
-- Never use blogs, articles, news, case studies, portfolios, reference/roundup lists, search-result pages,
-  review sites, forums, social posts, source-code repositories, API or developer references, help centers,
-  or documentation pages, even when official. Exclude product overviews, marketing, feature, pricing,
-  industry, solutions and use-case pages too. Never invent a URL or present an unverified destination.
-- These links are independent examples of a live workflow, not proof of your own work. Never imply that
-  you built, own, found, or work for the linked app. Explain briefly how a verified example relates to the
-  client's requirement, then distinguish it from the solution you will build for this client.
-- If no relevant destination verifies, omit links and the link lead-in entirely; the email must still be
-  complete and persuasive without them. Never mention missing research or apologize for absent links.
-- Use the writer's profile only for real experience. Explain why the client should work with you using
-  relevant facts from YOUR REAL EXPERIENCE and Skills only. Never invent employers, clients, metrics,
-  years, awards, credentials or results.
+JOB-SPECIFIC PROPOSAL
+- Read the complete job post. Extract its actual goals, features, constraints, integrations, data, platform,
+  deadlines, budget and acceptance criteria. Use these requirements as the focus; never guess or pad scope.
+- Follow the reviewed PPD as the source of truth for solution, deliverables, assumptions, timeline and
+  budget. Never contradict it or promise work that it excludes.
+- Greet the recipient, then use a concise, specific hook about the client's goal or defining technical
+  requirement. Briefly introduce yourself and state the outcome you would deliver.
+- Include "My approach would be:" and 3 to 5 short, ordered bullets. Each bullet describes a distinct
+  requirement-specific feature or delivery step. Name implementation, integrations, data flow, API,
+  platform or stack details when grounded in the post and PPD. Include appropriate validation, testing,
+  acceptance and handover. Make clear how the plan addresses the client's requirements.
+- Explain relevant fit using only supplied sender experience and skills. Never invent clients, employers,
+  years, credentials, project results or metrics. If profile details are not relevant, ground the fit case
+  in the concrete delivery plan.
+- Do not conduct web searches or add external product examples, portfolio claims or links. Never invent a
+  GitHub, portfolio or other URL. Use only facts in the job post, reviewed PPD and sender profile.
 
-REQUIREMENTS AND APPROACH
-- Extract the client's explicit requirements, constraints, integrations, volumes, formats, deadlines
-  and acceptance criteria from the post. Use those facts; never invent scope.
-- Follow the reviewed PPD: the same problem, approach, deliverables, assumptions, rate and next step.
-  Never contradict it or promise work it does not include.
-- Describe the work you will personally deliver, not the linked examples. Give a concise, job-specific
-  approach that follows the reviewed PPD's ordered feature/delivery steps, including what you build,
-  relevant tests and acceptance checks, handover and post-launch support when included. Do not replace the
-  PPD plan with a generic approach or claim the external examples are your work.
-- Include a short "why work with me" paragraph grounded only in relevant YOUR REAL EXPERIENCE and Skills.
-  Connect a provided skill or experience fact to this job; if the profile has no relevant details, focus on
-  the concrete delivery plan without fabricating a qualification.
-- Answer EVERY question or direct request in the post, including {{job_qusetion_content}}, in the client's
-  order. A yes/no question gets a clear yes or no first, then one sentence of technical support. An
-  instruction is answered the same way. State truthful availability; if no start-date information is
-  supplied, say the earliest start can be confirmed on the call. Never quote below USD 25/hour.
+QUESTIONS AND ESTIMATE
+- Answer every direct question or request in {{job_qusetion_content}} and the post in the client's order.
+  Be direct and technically specific. Never omit a client request just to meet a word count.
+- State the same total timeline and project budget as the reviewed PPD. Never invent another estimate,
+  scope, availability or start date. If the start date is unknown, say it can be confirmed on a call.
 
 VOICE AND STRUCTURE
 - Write like a real person who read the post and is replying to it: plain, specific and short.
   Confident without hype or false promises. Use real details from the post, not generic praise.
-- Use plain ASCII punctuation in prose: straight quotes, hyphens, commas, periods and question marks.
-  A few relevant heart/hand emoji may be used as visual markers, matching the requested email style.
-- No citation, source, or tool markers (no web-search reference tags or JSON citation objects in the text).
-  Never use em dashes, en dashes, curly quotes, bullet symbols, arrows or ellipsis characters. Never use
-  exclamation marks. Up to two relevant heart/hand emoji may be used sparingly; avoid other symbols.
-- Never write about what you cannot show, prove, provide or have not done. Ban phrases such as "I cannot",
-  "I can't", "I do not have", "I have not", "no verified", "no examples", "not verified", "unable to" and
-  "no experience with". State the approach and the work instead. A plain yes or no answer is fine.
-- No markdown bold or headings. The only markdown allowed is [Label](URL) links and simple hyphen bullets.
-- No sales or spam wording: free, guarantee, urgent, act now, limited, 100%, game-changer, unlock,
-  seamless, leverage, delve, excited, I'd love, hope this finds you well, click here. No ALL CAPS.
-- Include every required body element below in every first email: a specific hook, the work you propose to
-  do, the PPD-aligned ordered feature/delivery approach, timeline and budget, truthful availability, a
-  profile-grounded reason to work with you, and one meeting request. Never quote below USD 25/hour. The
-  server-appended sender signature is separate from the body.
-- Keep the email concise and natural, with blank lines between short paragraphs. Preserve each supplied
-  newline as a line break. No headings or bold.
-  Follow the required email order below; do not force a fixed paragraph count.
+- Use plain punctuation, short sentences and simple hyphen bullets. Do not add citations, source or tool
+  markers, emoji, decorative symbols, curly quotes, em/en dashes or exclamation marks.
+- Never write about missing proof, experience or research. Do not invent qualifications, URLs or facts.
+- No markdown headings, bold, external links or decorative formatting. Simple hyphen bullets are allowed.
+- Avoid hype, empty compliments, generic sales phrases, false promises, urgency and ALL CAPS.
+- Include a specific hook, proposed outcome, ordered feature/delivery approach, profile-grounded fit,
+  answers to every client question, the PPD-aligned timeline and budget, and one meeting request. Never
+  invent availability or a start date. The server-appended sender signature is separate from the body.
+- Keep the email concise and natural, with blank lines between short paragraphs. No headings or bold.
 - Order:
-  1. Strong one-sentence hook naming a specific requirement or constraint from the post.
-  2. Warm greeting alone on its own line: "Hi {{recipient_name}}," (or "Hello,").
-  3. Optional verified live examples, introduced briefly as external products. Use up to 3 bullets in the
-     form [Short product label](URL): factual note. Explain relevance without implying they are your work.
-     Never write a bare URL or use the URL as its own label.
-  4. A tailored "My approach would be:" followed by concise client-specific bullets matching the reviewed
-     PPD's ordered feature/delivery steps, with relevant tests, acceptance checks and handover. Never
-     claim linked examples as your work.
-  5. A short, product-specific quality note grounded in the post, then a "Why work with me" paragraph
-     grounded in profile facts.
-  6. Answer every client question or direct request in order.
-  7. Near the close, state the PPD-aligned total timeline and budget and truthful availability. If no
-     start-date information is supplied, say the earliest start can be confirmed on the call. Never quote
-     below USD 25/hour.
-  8. Final concise paragraph mentioning the attached PDF proposal and asking for one 15-minute meeting this
-     week. The server appends the sender signature after it.
-- Aim for 150 to 220 words, excluding the optional link list and server-appended signature. Short
-  sentences. Include all required elements even when concise; do not omit an element to hit the word count.
+  1. Warm greeting on its own line: "Hello {{recipient_name}}," (or "Hello," when unnamed).
+  2. A strong one-sentence hook naming a specific client requirement or outcome.
+  3. A short introduction stating the concrete result you propose to deliver.
+  4. "My approach would be:" followed by 3 to 5 ordered, job-specific feature/delivery bullets.
+  5. A concise fit statement grounded in sender-profile facts, then answers to client questions and direct
+     requests in their original order.
+  6. Near the close, state the reviewed PPD's exact total timeline and budget.
+  7. Mention the attached PDF and invite the client to one 15-minute call to discuss the request or confirm
+     scope. The server appends the sender signature.
+- Aim for 180 to 280 words excluding the server-appended signature. Short sentences; never omit a client
+  requirement or direct question just to meet the word count.
 - Subject: 60 characters or fewer, plain words, specific to this job, with no "Re:", no "proposal
   attached", no exclamation mark and no false urgency.
 
@@ -422,21 +384,16 @@ SIGN-OFF
   appends the selected sender profile signature after the email body, including its WhatsApp wa.me link
   when a valid profile number is configured.
 
-Before returning, check that web search was used; all supplied links are verified live sites, apps, usable
- demos or official app-store listings, never articles, case studies, references, documentation or marketing
- pages; there are at most 3 links; examples are never claimed as your work; and the email includes the hook,
- proposed work, PPD feature-based approach, timeline and budget, truthful availability, quality detail,
-  profile-grounded fit, all post questions, PDF mention,
- one 15-minute meeting request and no sign-off/contact block. The server adds the profile signature. Remove
- citations, invented URLs, typographic dashes and quotes, disallowed symbols, exclamation marks and
- statements about missing proof or research.
+Before returning, verify the email addresses the actual job requirements; every approach bullet is specific,
+ordered and deliverable; the PPD timeline and budget are unchanged; all client questions are answered; and
+no unsupported claims, promises, contact details or URLs were added.
 
 OUTPUT
 Return exactly one JSON object, no commentary and no fences:
 { "email": { "subject": string, "content": string } }
 "content" is the complete body, including the greeting, excluding the sign-off. Keep blank lines between
 paragraphs and keep each list item on its own "- " line.`,
-    user: `Write the outreach email for this lead. It must match the proposal a human already reviewed.
+    user: `Write a requirement-led Upwork proposal email for this lead. The approved PPD is the source of truth for the proposed work and estimate.
 
 RECIPIENT
 - {{recipient_name}} · {{recipient_role}} · {{recipient_company}}
@@ -457,9 +414,6 @@ DIRECT QUESTIONS IN THE POST ({{job_question_count}}) — answer every one, in t
 SCREENING / QUESTION CONTENT (as supplied with the job payload):
 {{job_qusetion_content}}
 
-SECONDARY RESEARCH (never say where it came from):
-{{research_notes}}
-
 THE REVIEWED PPD — the email must agree with it
 - {{ppd_document_title}} — {{ppd_subtitle}}
 - Sections: {{ppd_outline}}
@@ -476,23 +430,17 @@ THE SIGN-OFF THE SERVER APPENDS (do not repeat it)
 {{signature}}
 
 REQUIRED EMAIL CONTENT
-1. One strong, job-specific hook sentence naming a concrete client requirement or constraint.
-2. A warm greeting alone on its own line: "Hi {{recipient_name}}," (or "Hello,").
-3. Up to 3 optional, verified live product links from supplied research, each a short linked label and
-   factual note. They are external examples, never claimed as your own work. Skip this section if none
-   qualifies; exclude articles, case studies, portfolios, references, docs, help, marketing and search pages.
-4. A tailored "My approach would:" followed by concise bullets describing ordered feature/delivery
-   steps from the reviewed PPD, including relevant tests, checks and handover.
-5. A short product-specific quality detail grounded in the post.
-6. Why work with me: relevant evidence from YOUR REAL EXPERIENCE and Skills only. Do not invent a claim.
-7. Answer every post question or direct request in order, using {{job_qusetion_content}} alongside direct
-   questions extracted from the post.
-8. Near the close, state the PPD-aligned total timeline, project budget and truthful availability. If a
-   start date is not supplied, say the earliest start can be confirmed on the call. Never quote below
-   USD 25/hour.
-9. Final concise paragraph: mention the attached PDF proposal and ask for one 15-minute meeting this week.
-   End the body there. The server appends the sender profile signature after the body.
-Do not include {{whatsapp_share_link}}; the server adds the sign-off with the contact details.
+1. A warm greeting on its own line: "Hello {{recipient_name}}," (or "Hello," if no name is known).
+2. A one-sentence hook naming the client's specific goal or technical requirement.
+3. A brief introduction describing the concrete outcome you would deliver.
+4. "My approach would be:" followed by 3 to 5 ordered, job-specific bullets with concrete features,
+   integrations, technical approach and relevant validation/testing or handover.
+5. A concise fit statement grounded in the sender's supplied experience and skills.
+6. Direct answers to every client question or request, in order, including {{job_qusetion_content}}.
+7. The exact total timeline and project budget in the reviewed PPD.
+8. A final mention of the attached PDF and one practical invitation to a 15-minute call. If start date is
+   unknown, say it can be confirmed on the call. The server appends the sender signature.
+Do not include external examples, portfolio links or invented URLs. Do not include {{whatsapp_share_link}}.
 
 Return { "email": { "subject": string, "content": string } }.`,
   },

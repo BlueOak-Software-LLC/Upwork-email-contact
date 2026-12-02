@@ -17,42 +17,36 @@ describe("email draft prompt", () => {
     expect(all).not.toContain("similar_products");
   });
 
-  it("covers requirements, the PPD approach and every question", () => {
-    expect(prompt.system).toContain("REQUIREMENTS AND APPROACH");
-    expect(prompt.system).toContain("Follow the reviewed PPD");
-    expect(prompt.system).toContain("Answer EVERY question or direct request");
-    expect(prompt.system).toContain("Use web search");
+  it("uses the complete job post, PPD commitments and all client questions", () => {
+    expect(prompt.system).toContain("JOB-SPECIFIC PROPOSAL");
+    expect(prompt.system).toContain("Follow the reviewed PPD as the source of truth");
+    expect(prompt.system).toContain("Answer every direct question or request");
     expect(prompt.user).toContain("{{job_questions}}");
     expect(prompt.user).toContain("{{job_qusetion_content}}");
-    expect(prompt.user).toContain("{{research_notes}}");
+    expect(prompt.user).toContain("{{job_description}}");
     expect(prompt.user).toContain("{{ppd_summary}}");
     expect(prompt.user).toContain("{{ppd_timeline}}");
     expect(prompt.user).toContain("{{ppd_budget}}");
   });
 
-  it("requires live app examples, never reference/documentation pages", () => {
-    expect(prompt.system).toContain("live websites or apps");
-    expect(prompt.system).toContain("loads and shows a usable live product");
-    expect(prompt.system).toContain("case studies, portfolios, reference/roundup lists");
-    expect(prompt.system).toContain("API or developer references, help centers");
-    expect(prompt.system).toContain("Google Play listing");
-    expect(prompt.system).toContain("independent examples of a live workflow");
-    expect(prompt.system).toContain("not proof of your own work");
-    expect(prompt.system).toContain("omit links and the link lead-in entirely");
+  it("grounds the proposal in the job post and avoids invented examples or URLs", () => {
+    expect(prompt.system).toContain("Read the complete job post");
+    expect(prompt.system).toContain("Do not conduct web searches");
+    expect(prompt.system).toContain("Never invent a");
+    expect(prompt.system).toContain("reviewed PPD as the source of truth");
+    expect(prompt.user).toContain("Post text:");
   });
 
-  it("requires every email section including hook, personal work, approach, fit, meeting and signature", () => {
-    expect(prompt.system).toContain("Include every required body element");
-    expect(prompt.system).toContain("Strong one-sentence hook");
+  it("requires a tailored approach, profile-grounded fit, answers, PPD estimates and a meeting", () => {
+    expect(prompt.system).toContain("specific hook");
     expect(prompt.system).toContain('"My approach would be:"');
-    expect(prompt.system).toContain("product-specific quality note");
-    expect(prompt.system).toContain('"Why work with me" paragraph');
-    expect(prompt.system).toContain("ordered feature/delivery steps");
-    expect(prompt.system).toContain("truthful availability");
-    expect(prompt.system).toContain("Never quote below USD 25/hour");
-    expect(prompt.system).toContain("15-minute meeting");
+    expect(prompt.system).toContain("3 to 5 short, ordered bullets");
+    expect(prompt.system).toContain("profile-grounded fit");
+    expect(prompt.system).toContain("Answer every direct question or request");
+    expect(prompt.system).toContain("State the same total timeline and project budget as the reviewed PPD");
+    expect(prompt.system).toContain("15-minute call");
     expect(prompt.user).toContain("REQUIRED EMAIL CONTENT");
-    expect(prompt.user).toContain("The server appends the sender profile signature after the body");
+    expect(prompt.user).toContain("THE SIGN-OFF THE SERVER APPENDS");
   });
 
   it("leaves the sign-off to the server", () => {
@@ -60,25 +54,26 @@ describe("email draft prompt", () => {
     expect(prompt.user).toContain("Do not include {{whatsapp_share_link}}");
   });
 
-  it("applies the required email and live-link rules to older saved prompt overrides", () => {
-    const savedOverride = "Write a short pitch. Use case-study and docs links.";
+  it("applies the requirement-led email policy to older saved prompt overrides", () => {
+    const savedOverride = "Write a short pitch. Add external links.";
     const enforced = applyEmailDraftPolicy(savedOverride);
     expect(enforced).toContain(EMAIL_DRAFT_POLICY);
-    expect(enforced).toContain("why the client should work with you");
-    expect(enforced).toContain("Never link blog posts, articles, news, case studies");
+    expect(enforced).toContain("Do not conduct web research");
+    expect(enforced).toContain("State the same total timeline and project budget as the PPD");
     expect(applyEmailDraftPolicy(enforced)).toBe(enforced);
   });
 });
 
 /** Keep email prose restrained while allowing the requested links and limited emoji. */
 describe("email spam safety", () => {
-  it("permits limited heart/hand emoji and at most three verified live links", () => {
+  it("keeps email copy clean and avoids unsupported claims or examples", () => {
     const all = `${DEFAULT_PROMPTS.email_draft.system}\n${DEFAULT_PROMPTS.email_draft.user}`;
-    expect(all).toContain("Never use em dashes, en dashes, curly quotes");
-    expect(all).toContain("exclamation marks.");
-    expect(all).toContain("Up to two relevant heart/hand emoji");
-    expect(all).toContain("up to 3 bullets");
-    expect(all).not.toContain("at most 2 links");
+    expect(all).toContain("Do not conduct web searches");
+    expect(all).toContain("Never invent a");
+    expect(all).toContain("em/en dashes");
+    expect(all).toContain("3 to 5 short, ordered bullets");
+    expect(all).not.toContain("Use web search on every draft");
+    expect(all).not.toContain("verified live examples");
   });
 
   it("converts typographic characters, retains limited relevant emoji and keeps letters", () => {
@@ -155,23 +150,23 @@ describe("email spam safety", () => {
   });
 });
 
-/** Links must be live work, and the email never says what the writer cannot show. */
-describe("email research and gap rules", () => {
+/** First emails must stay grounded in the job post, PPD and actual sender profile. */
+describe("email requirement and claim rules", () => {
   const prompt = DEFAULT_PROMPTS.email_draft;
   const all = `${prompt.system}\n${prompt.user}`;
   const emailCtx = { jobTitle: "Phone build", ppd: undefined as never };
 
-  it("asks for live apps, not overview or reference pages, and omits links silently", () => {
-    expect(all).toContain("live websites or apps");
-    expect(all).toContain("product overviews, marketing, feature, pricing");
-    expect(all).toContain("omit links and the link lead-in entirely");
-    expect(all).toContain("you built, own, found, or work for the linked app");
+  it("avoids external examples and requires a PPD-aligned, job-specific approach", () => {
+    expect(all).toContain("Do not conduct web searches");
+    expect(all).toContain("GitHub, portfolio or other URL");
+    expect(all).toContain("requirement-specific feature or delivery step");
+    expect(all).toContain("Follow the reviewed PPD as the source of truth");
   });
 
-  it("bans phrases about what the writer cannot show", () => {
-    expect(all).toContain('"I cannot"');
-    expect(all).toContain('"no verified"');
-    expect(all).toContain("Never write about what you cannot show");
+  it("requires profile-grounded fit without fabricated credentials", () => {
+    expect(all).toContain("Never invent clients, employers");
+    expect(all).toContain("supplied sender experience and skills");
+    expect(all).toContain("concrete delivery plan");
   });
 
   it("drops gap sentences from the email and keeps the rest", () => {
