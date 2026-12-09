@@ -13,13 +13,27 @@ export const metadata = { title: "Lead · Upwork Outreach" };
  */
 export default async function LeadDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ returnTo?: string }>;
 }) {
-  const { id } = await params;
+  const [{ id }, query] = await Promise.all([params, searchParams]);
 
   const detail = await leadsRepo.detail(id).catch(() => null);
   if (!detail) notFound();
 
-  return <LeadConsole leadId={id} initial={detail} />;
+  return <LeadConsole leadId={id} initial={detail} returnTo={safeReturnTo(query.returnTo)} />;
+}
+
+function safeReturnTo(value: string | undefined) {
+  if (
+    !value ||
+    (value !== "/leads" && !value.startsWith("/leads?")) ||
+    value.startsWith("//") ||
+    value.includes("\\")
+  ) {
+    return "/leads";
+  }
+  return value;
 }

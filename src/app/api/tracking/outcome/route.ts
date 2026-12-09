@@ -5,6 +5,7 @@ import { requireApiKey } from "@/server/http/auth";
 import { ApiError, parseOrThrow } from "@/server/http/errors";
 import { recordOutcomeSchema } from "@/lib/validation/tracking";
 import { trackingRepo } from "@/server/db/tracking.repo";
+import { emailLogsRepo } from "@/server/db/email-logs.repo";
 import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
@@ -32,8 +33,11 @@ async function readJson(request: NextRequest) {
  * as replied, which the RPC enforces.
  */
 export const POST = withApi(async (request: NextRequest) => {
-  await requireApiKey(request);
+  const auth = await requireApiKey(request);
   const input = parseOrThrow(recordOutcomeSchema, await readJson(request));
+  if (auth.kind === "user" && !(await emailLogsRepo.byId(input.logId))) {
+    throw ApiError.notFound(`Email log ${input.logId} not found — was it deleted?`);
+  }
 
   const result = await trackingRepo.recordOutcome(input.logId, input.kind);
   if (result.unavailable) {

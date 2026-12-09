@@ -1,6 +1,6 @@
 import { contactsRepo } from "@/server/db/contacts.repo";
 import { trackingRepo } from "@/server/db/tracking.repo";
-import { getAdminClient } from "@/lib/supabase/admin";
+import { getDatabaseClient } from "@/lib/supabase/admin";
 import { logger } from "@/lib/logger";
 import type { ListContactsQuery } from "@/lib/validation/contact";
 import type { Contact } from "@/types/domain";
@@ -68,7 +68,8 @@ export async function getTrackingOverview(days = 7) {
 /** One tracked message a reviewer can point the pixel self-test at. */
 export async function getSampleTrackingToken() {
   try {
-    const { data } = await getAdminClient()
+    const supabase = await getDatabaseClient();
+    const { data } = await supabase
       .from("email_logs")
       .select("tracking_token")
       .not("tracking_token", "is", null)

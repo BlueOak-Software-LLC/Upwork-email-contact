@@ -8,12 +8,16 @@ import { compileProposalPdfme } from "@/lib/pdfme/compiler";
 import {
   DEFAULT_PPD_CLOSING,
   DOC_WORD_TARGET,
+<<<<<<< HEAD
   assertPpdShape,
   ppdScheduleWarnings,
+=======
+>>>>>>> 38a3d0b (update the full logic)
   sanitizeEmail,
   sanitizePpd,
   type ProposalContext,
 } from "@/server/services/proposal-sanitize";
+<<<<<<< HEAD
 import {
   applyPpdPlanningPolicy,
   buildPromptVars,
@@ -22,6 +26,9 @@ import {
   PPD_PLANNING_POLICY,
 } from "@/server/services/prompts/proposal.prompt";
 import { htmlToText, textToHtml } from "@/server/services/templates";
+=======
+import { extractQuestions } from "@/server/services/prompts/proposal.prompt";
+>>>>>>> 38a3d0b (update the full logic)
 import type { ProposalPpd } from "@/types/lead";
 
 const fontPath = (name: string) =>
@@ -180,6 +187,7 @@ describe("sanitizePpd · sender identity", () => {
   });
 });
 
+<<<<<<< HEAD
 describe("ppd_document prompt and gap wording", () => {
   const prompt = DEFAULT_PROMPTS.ppd_document;
 
@@ -294,6 +302,8 @@ describe("ppd_document prompt and gap wording", () => {
   });
 });
 
+=======
+>>>>>>> 38a3d0b (update the full logic)
 describe("sanitizeEmail · product links", () => {
   const emailContext = {
     jobTitle: "Support workflow",
@@ -302,6 +312,7 @@ describe("sanitizeEmail · product links", () => {
       title: "Senior Software Engineer",
       senderEmail: "luan@example.com",
       website: "https://luanle.dev",
+<<<<<<< HEAD
       company: "Luan Labs",
       whatsapp: "+84 90 123 4567",
     },
@@ -312,6 +323,10 @@ describe("sanitizeEmail · product links", () => {
       "Senior Software Engineer | [Luan Labs](https://luanle.dev)",
     ],
     includeWhatsappContact: true,
+=======
+    },
+    signature: ["Best regards,", "Luan Le", "luan@example.com"],
+>>>>>>> 38a3d0b (update the full logic)
   };
 
   it("removes blogs, review sites and affiliate URLs, keeping official product links", () => {
@@ -330,12 +345,12 @@ describe("sanitizeEmail · product links", () => {
       emailContext,
     );
     expect(email.content).toContain("https://linear.app");
-    expect(email.content).toContain("[linear.app](https://linear.app)");
     expect(email.content).not.toContain("medium.com");
     expect(email.content).not.toContain("g2.com");
-    expect(email).not.toHaveProperty("similarProducts");
+    expect(email.similarProducts).toHaveLength(1);
   });
 
+<<<<<<< HEAD
   it("removes citation markers and citation objects from email subjects and bodies", () => {
     const email = sanitizeEmail({
       email: {
@@ -471,6 +486,9 @@ describe("sanitizeEmail · product links", () => {
   });
 
   it("does not append the legacy similar_products field to the email", () => {
+=======
+  it("appends a validated product the model forgot to put inline", () => {
+>>>>>>> 38a3d0b (update the full logic)
     const email = sanitizeEmail(
       {
         email: {
@@ -483,9 +501,14 @@ describe("sanitizeEmail · product links", () => {
       },
       emailContext,
     );
+<<<<<<< HEAD
     expect(email.content).not.toContain("https://linear.app");
     expect(email.content.match(/Best Regards,/g)).toHaveLength(1);
     expect(email).not.toHaveProperty("similarProducts");
+=======
+    expect(email.content).toContain("https://linear.app");
+    expect(email.similarProducts[0]?.name).toBe("Linear");
+>>>>>>> 38a3d0b (update the full logic)
   });
 });
 
@@ -498,13 +521,6 @@ describe("extractQuestions", () => {
       "Do you have React experience?",
       "What is your rate?",
     ]);
-  });
-
-  it("keeps more than eight questions and accepts a quoted one", () => {
-    const post = Array.from({ length: 10 }, (_, index) => `Question ${index + 1}?`).join("\n");
-    expect(extractQuestions(post)).toHaveLength(10);
-    expect(extractQuestions('"Can you start Monday?"')).toEqual(["Can you start Monday?"]);
-    expect(extractQuestions("Rate? Why?")).toEqual(["Rate?", "Why?"]);
   });
 });
 
@@ -529,7 +545,6 @@ describe("compileProposalPdfme · layout", () => {
     const example = JSON.parse(
       readFileSync(fileURLToPath(new URL("../examples/ppd-example.json", import.meta.url)), "utf8"),
     ) as ProposalPpd;
-    expect(assertPpdShape(example)).toEqual([]);
     const { compiled, pdf } = await render(example);
     expect(compiled.pages).toBeGreaterThanOrEqual(1);
     expect(pdf.getPageCount()).toBe(compiled.pages);

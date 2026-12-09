@@ -335,6 +335,15 @@ export async function sendDraft(
         contentType?: string;
       }>)
     : [];
+  if (
+    attachments.some(
+      (attachment) =>
+        typeof attachment.path !== "string" ||
+        !attachment.path.startsWith(`${draft.lead_id}/`),
+    )
+  ) {
+    throw ApiError.forbidden("A draft can only attach files stored for its own lead.");
+  }
 
   // The PDF is compiled here — after the reviewer approved the PPD — unless an
   // explicit "Preview PDF" already produced one.

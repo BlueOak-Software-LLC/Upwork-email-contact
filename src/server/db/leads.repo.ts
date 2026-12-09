@@ -1,4 +1,4 @@
-import { getAdminClient } from "@/lib/supabase/admin";
+import { getDatabaseClient } from "@/lib/supabase/admin";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
 import type { NormalizedLead } from "@/types/lead";
@@ -268,7 +268,7 @@ export const leadsRepo = {
     lead: NormalizedLead,
     options: { refresh?: boolean } = {},
   ): Promise<{ row: LeadRow; created: boolean; matchedBy: MatchedBy | null }> {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
 
     const match = await this.findByJobRef({
       jobId: lead.jobId,
@@ -336,7 +336,7 @@ export const leadsRepo = {
     jobUrl: string | null;
     dedupeKey: string;
   }): Promise<{ row: LeadRow; matchedBy: MatchedBy } | null> {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
 
     const probes: Array<{ column: "job_id" | "job_url" | "dedupe_key"; values: string[]; kind: MatchedBy }> = [
       { column: "job_id", values: jobIdCandidates({ jobId: ref.jobId, jobUrl: ref.jobUrl }), kind: "job_id" },
@@ -384,7 +384,7 @@ export const leadsRepo = {
   },
 
   async replaceContacts(leadId: string, contacts: NormalizedLead["contacts"]) {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const rows = contacts.map((c) => ({
       lead_id: leadId,
       list_type: c.listType,
@@ -440,7 +440,7 @@ export const leadsRepo = {
    * address is already on the lead, so repeated sends don't pile up rows.
    */
   async upsertManualContact(leadId: string, email: string, name?: string | null) {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const value = email.trim().toLowerCase();
 
     const { data: existing } = await supabase
@@ -474,7 +474,7 @@ export const leadsRepo = {
   },
 
   async list(query: ListLeadsQuery) {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     // 0007 keeps the pipeline predicate, exact count, sort and slice in
     // Postgres. That matters for "doc ready but no draft": a count predicate
     // cannot be expressed on an embedded PostgREST relation.
@@ -565,7 +565,7 @@ export const leadsRepo = {
   },
 
   async detail(id: string): Promise<LeadDetail> {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const { data: lead, error } = await supabase
       .from("leads")
       .select(LEAD_DETAIL_COLUMNS)
@@ -600,7 +600,7 @@ export const leadsRepo = {
 
   /** Light single-lead read (no JSONB blobs). */
   async byId(id: string): Promise<LeadRow> {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const { data, error } = await supabase
       .from("leads")
       .select(LEAD_COLUMNS)
@@ -612,7 +612,7 @@ export const leadsRepo = {
   },
 
   async contacts(leadId: string): Promise<LeadContactRow[]> {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const { data, error } = await supabase
       .from("lead_contacts")
       .select(LEAD_CONTACT_COLUMNS)
@@ -624,7 +624,7 @@ export const leadsRepo = {
   },
 
   async contactById(id: string): Promise<LeadContactRow> {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const { data, error } = await supabase
       .from("lead_contacts")
       .select(LEAD_CONTACT_COLUMNS)
@@ -636,7 +636,7 @@ export const leadsRepo = {
   },
 
   async proposals(leadId: string): Promise<ProposalRow[]> {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const { data, error } = await supabase
       .from("proposals")
       .select("*")
@@ -647,7 +647,7 @@ export const leadsRepo = {
   },
 
   async drafts(leadId: string): Promise<EmailDraftRow[]> {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const { data, error } = await supabase
       .from("email_drafts")
       .select("*")
@@ -658,7 +658,7 @@ export const leadsRepo = {
   },
 
   async setStatus(id: string, status: LeadStatus, error?: string) {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     // A long generation job can outlive the keep-alive connection PostgREST handed us,
     // so the first PATCH sometimes surfaces as "fetch failed". One retry keeps
     // the lead from looking stuck on `received` after a successful generation.
@@ -682,7 +682,7 @@ export const leadsRepo = {
     id: string,
     patch: { status?: LeadStatus; job_description?: string | null; error?: string | null },
   ): Promise<LeadRow> {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const clean: Database["public"]["Tables"]["leads"]["Update"] = {};
     if (patch.status !== undefined) clean.status = patch.status;
     if (patch.job_description !== undefined) clean.job_description = patch.job_description;
@@ -706,7 +706,7 @@ export const leadsRepo = {
    * branch: a document written from the post before any address is known.
    */
   async nextVersion(leadContactId: string | null, leadId?: string): Promise<number> {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     let query = supabase.from("proposals").select("version").order("version", { ascending: false }).limit(1);
     query =
       leadContactId === null
@@ -721,7 +721,7 @@ export const leadsRepo = {
   },
 
   async metrics(days = 7) {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const windowDays = Math.max(7, Math.min(days, 365));
     const { data, error } = await supabase
       .from("leads")
@@ -774,7 +774,7 @@ export const leadsRepo = {
    * take the dashboard down.
    */
   async queue(limit = 12) {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
 
     /**
      * The PostgREST builder is thenable but has no `.catch`, and a missing

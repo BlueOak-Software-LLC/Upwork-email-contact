@@ -1,4 +1,4 @@
-import { getAdminClient } from "@/lib/supabase/admin";
+import { getDatabaseClient } from "@/lib/supabase/admin";
 import type {
   CreateContactInput,
   UpdateContactInput,
@@ -24,7 +24,7 @@ const CONTACT_COLUMNS =
  */
 export const contactsRepo = {
   async list(query: ListContactsQuery): Promise<Paged<Contact>> {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const from = (query.page - 1) * query.pageSize;
     const to = from + query.pageSize - 1;
 
@@ -60,7 +60,7 @@ export const contactsRepo = {
   },
 
   async byId(id: string): Promise<Contact> {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const { data, error } = await supabase
       .from("contacts")
       .select(CONTACT_COLUMNS)
@@ -73,7 +73,7 @@ export const contactsRepo = {
   },
 
   async create(input: CreateContactInput): Promise<Contact> {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const { data, error } = await supabase
       .from("contacts")
       .insert(input)
@@ -90,7 +90,7 @@ export const contactsRepo = {
   },
 
   async update(id: string, patch: UpdateContactInput): Promise<Contact> {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const { data, error } = await supabase
       .from("contacts")
       .update({ ...patch, updated_at: new Date().toISOString() })
@@ -104,7 +104,7 @@ export const contactsRepo = {
   },
 
   async remove(id: string): Promise<void> {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const { error, count } = await supabase
       .from("contacts")
       .delete({ count: "exact" })
@@ -116,7 +116,7 @@ export const contactsRepo = {
 
   /** Called after a successful send so the dashboard funnel stays accurate. */
   async markContacted(id: string, status: ContactStatus = "contacted") {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const now = new Date().toISOString();
     const { error } = await supabase
       .from("contacts")
@@ -128,7 +128,7 @@ export const contactsRepo = {
   },
 
   async metrics(): Promise<DashboardMetrics> {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const sevenDaysAgo = new Date(Date.now() - 7 * 86_400_000).toISOString();
 
     const [statusRes, emailRes, recentRes] = await Promise.all([

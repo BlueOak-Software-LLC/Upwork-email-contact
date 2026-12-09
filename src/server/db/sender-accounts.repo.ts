@@ -1,4 +1,4 @@
-import { getAdminClient } from "@/lib/supabase/admin";
+import { getDatabaseClient } from "@/lib/supabase/admin";
 import { decryptSecret, encryptSecret, maskSecret } from "@/lib/crypto";
 import type { Database } from "@/types/database";
 import type { SenderAccountRow } from "@/types/lead";
@@ -78,7 +78,7 @@ export interface UpsertSenderInput {
 
 export const senderAccountsRepo = {
   async list(): Promise<SenderAccountDto[]> {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const { data, error } = await supabase
       .from("sender_accounts")
       .select(SENDER_PUBLIC_COLUMNS)
@@ -89,7 +89,7 @@ export const senderAccountsRepo = {
   },
 
   async getPublic(id: string): Promise<SenderAccountDto> {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const { data, error } = await supabase
       .from("sender_accounts")
       .select(SENDER_PUBLIC_COLUMNS)
@@ -101,7 +101,7 @@ export const senderAccountsRepo = {
   },
 
   async create(input: UpsertSenderInput): Promise<SenderAccountDto> {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
 
     if (input.isDefault) await clearDefault(supabase);
 
@@ -144,7 +144,7 @@ export const senderAccountsRepo = {
 
   /** `smtpPassword` omitted or blank keeps the existing secret untouched. */
   async update(id: string, input: Partial<UpsertSenderInput>): Promise<SenderAccountDto> {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const patch: Database["public"]["Tables"]["sender_accounts"]["Update"] = {};
     if (input.label !== undefined) patch.label = input.label;
     if (input.fromEmail !== undefined) patch.from_email = input.fromEmail.toLowerCase();
@@ -186,7 +186,7 @@ export const senderAccountsRepo = {
   },
 
   async remove(id: string) {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const { error, count } = await supabase
       .from("sender_accounts")
       .delete({ count: "exact" })
@@ -196,7 +196,7 @@ export const senderAccountsRepo = {
   },
 
   async markVerified(id: string, okFlag: boolean, message?: string) {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     await supabase
       .from("sender_accounts")
       .update({
@@ -209,7 +209,7 @@ export const senderAccountsRepo = {
 
   /** Read-modify-write: good enough for a few hundred sends/day. */
   async incrementSent(id: string) {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const { data } = await supabase
       .from("sender_accounts")
       .select("sent_count")
@@ -228,7 +228,7 @@ export const senderAccountsRepo = {
 
   /** Full decrypted credentials — used only inside `server/services/smtp*`. */
   async credentials(id: string): Promise<SmtpCredentials> {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const { data, error } = await supabase
       .from("sender_accounts")
       .select("id,label,from_email,display_name,reply_to,signature,smtp_host,smtp_port,smtp_secure,smtp_user,smtp_password_cipher,status")
@@ -271,7 +271,7 @@ export const senderAccountsRepo = {
   },
 
   async defaultAccountId(): Promise<string | null> {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const { data } = await supabase
       .from("sender_accounts")
       .select("id")
@@ -290,7 +290,7 @@ export const senderAccountsRepo = {
   },
 };
 
-async function clearDefault(supabase: ReturnType<typeof getAdminClient>) {
+async function clearDefault(supabase: Awaited<ReturnType<typeof getDatabaseClient>>) {
   await supabase
     .from("sender_accounts")
     .update({ is_default: false })

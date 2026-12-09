@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 import { getServerEnv } from "@/lib/env";
 import { logger } from "@/lib/logger";
 import { createClient } from "@/lib/supabase/server";
+import { getAdminClient } from "@/lib/supabase/admin";
 import { ApiError } from "@/server/http/errors";
 
 export type AuthContext =
@@ -72,6 +73,32 @@ export async function requireApiKey(request: NextRequest): Promise<AuthContext> 
     );
   }
   throw ApiError.unauthorized("Provide the `x-api-key` header or sign in.");
+}
+
+export async function isPlatformAdmin(email: string | null | undefined) {
+  if (!email) return false;
+  const admins = getServerEnv().PLATFORM_ADMIN_EMAILS.split(",")
+    .map((item) => item.trim().toLowerCase())
+    .filter(Boolean);
+  if (admins.includes(email.toLowerCase())) return true;
+
+  const { data, error } = await getAdminClient().auth.admin.listUsers({
+    page: 1,
+    perPage: 1000,
+  });
+  if (error) throw ApiError.upstream(`Could not resolve the initial platform administrator: ${error.message}`);
+  const oldest = data.users
+    .filter((user) => Boolean(user.email))
+    .sort((left, right) => left.created_at.localeCompare(right.created_at))[0];
+  return oldest?.email?.toLowerCase() === email.toLowerCase();
+}
+
+export async function requirePlatformAdmin(request: NextRequest) {
+  const auth = await requireApiKey(request);
+  if (auth.kind !== "user" || !(await isPlatformAdmin(auth.email))) {
+    throw ApiError.forbidden("Only a platform administrator can invite accounts.");
+  }
+  return auth;
 }
 
 export function clientIp(request: NextRequest) {

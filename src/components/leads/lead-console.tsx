@@ -24,7 +24,15 @@ import { LEAD_STATUSES } from "@/types/lead";
  * header, the document, the drafts and the step chips all update without a
  * browser refresh. Focusing the tab revalidates too.
  */
-export function LeadConsole({ leadId, initial }: { leadId: string; initial: LeadDetailDto }) {
+export function LeadConsole({
+  leadId,
+  initial,
+  returnTo = "/leads",
+}: {
+  leadId: string;
+  initial: LeadDetailDto;
+  returnTo?: string;
+}) {
   const query = useLead(leadId, initial);
   const detail = query.data ?? initial;
   const { lead } = detail;
@@ -32,8 +40,8 @@ export function LeadConsole({ leadId, initial }: { leadId: string; initial: Lead
   return (
     <div className="space-y-5">
       <nav className="flex flex-wrap items-center gap-2 text-xs text-muted">
-        <Link href="/leads" className="hover:text-ink focus-ring">
-          ← All leads
+        <Link href={returnTo} aria-label="Back to previous page" className="hover:text-ink focus-ring">
+          ← Back
         </Link>
         <span>/</span>
         <span className="text-muted/70">

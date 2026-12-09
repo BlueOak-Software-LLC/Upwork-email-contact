@@ -23,6 +23,8 @@ let state = {
 };
 
 const ports = new Set();
+// Jobs that already handed the foreground back to the dashboard after typing.
+const focusReturned = new Set();
 let loaded = false;
 let loading = null;
 
@@ -78,18 +80,6 @@ function broadcast(message) {
       ports.delete(port);
     }
   }
-}
-
-// A step line for the dashboard drawer. Unlike phase updates these are also
-// delivered when no job is current (for example the final "answer received"
-// line that races the completion), so the trail cannot end mid-step.
-function logEvent(jobId, phase, message, extra) {
-  if (!jobId) return;
-  broadcast({
-    type: "LOG",
-    jobId,
-    entry: { at: Date.now(), phase, message, ...(extra || {}) },
-  });
 }
 
 function status() {
@@ -203,23 +193,6 @@ async function ping(tabId) {
   }
 }
 
-async function managedChatTab() {
-  // A running job belongs to the tab that already holds its content script.
-  // Prefer that tab over a newer ChatGPT tab the person happened to open.
-  if (Number.isInteger(state.chatTabId)) {
-    try {
-      const tab = await chrome.tabs.get(state.chatTabId);
-      if (tab && CHATGPT_URLS.some((pattern) => matchUrl(tab.url, pattern))) return tab;
-    } catch {
-      /* the remembered tab was closed */
-    }
-    // Do not silently move a running job into a different conversation.
-    state.chatTabId = null;
-    return null;
-  }
-  return findChatTab();
-}
-
 async function openChatTab() {
   const existing = await findChatTab();
   if (existing?.id) {
@@ -228,7 +201,7 @@ async function openChatTab() {
     await keepTabAlive(existing.id);
     return existing.id;
   }
-  const tab = await chrome.tabs.create({ url: "https://chatgpt.com/", active: true });
+  const tab = await chrome.tabs.create({ url: "https://chatgpt.com/", active: false });
   if (!tab.id) throw new Error("Chrome did not create the ChatGPT tab");
   state.chatTabId = tab.id;
   await saveState();
@@ -253,23 +226,30 @@ async function ensureChatPage(tabId) {
   await sleep(400);
 }
 
-function loadedFlagName() {
-  return "__upworkEmailChatGptLoaded_" + chrome.runtime.getManifest().version.replace(/[^a-z0-9]/gi, "_");
-}
-
-async function injectContent(tabId) {
-  // A dead context from a reloaded extension leaves the versioned flag behind.
-  // Polling for an answer that can never arrive just delays the tab reload.
+/**
+ * A tab that was open when the extension was reloaded keeps a dead copy of the
+ * content script and its "already loaded" flag. Clearing the flag lets the
+ * fresh script register instead of returning immediately.
+ */
+async function clearInjectedFlag(tabId) {
   try {
-    const [probe] = await chrome.scripting.executeScript({
+    await chrome.scripting.executeScript({
       target: { tabId },
-      func: (name) => Boolean(window[name]),
-      args: [loadedFlagName()],
+      func: () => {
+        try {
+          delete window.__upworkEmailChatGptLoaded;
+        } catch {
+          window.__upworkEmailChatGptLoaded = false;
+        }
+      },
     });
-    if (probe?.result) return null;
   } catch {
     /* the file injection below reports the real failure */
   }
+}
+
+async function injectContent(tabId) {
+  await clearInjectedFlag(tabId);
   try {
     await chrome.scripting.executeScript({ target: { tabId }, files: ["chatgpt-content.js"] });
   } catch {
@@ -304,9 +284,13 @@ async function ensureContent(tabId) {
   );
 }
 
-// Focus changes must run one at a time. The ChatGPT tab owns the foreground
-// from Generate through Copy; only the finished result returns to the app.
+// Focus changes must run one at a time. The dashboard is focused while waiting
+// and the ChatGPT tab is focused again for Copy; without a queue a late
+// dashboard focus can steal the tab back just before the clipboard write.
 let focusChain = Promise.resolve();
+// Once Copy starts, keep the ChatGPT window. A late dashboard focus would make
+// the clipboard write fail again; only the final result may return to the app.
+let pinChatFocus = false;
 
 function withFocusLock(task) {
   const next = focusChain.then(task, task);
@@ -323,25 +307,27 @@ async function focusWindow(windowId) {
   await chrome.windows.update(windowId, { focused: true }).catch(() => undefined);
 }
 
-async function focusAppTab() {
-  if (!state.appTabId) return false;
-  return withFocusLock(async () => {
+async function focusAppTab(force = false) {
+  if (!state.appTabId) return;
+  if (!force && pinChatFocus) return;
+  if (!force && state.current?.phase !== "waiting") return;
+  await withFocusLock(async () => {
+    if (!force && pinChatFocus) return;
+    if (!force && state.current?.phase !== "waiting") return;
     try {
       const tab = await chrome.tabs.get(state.appTabId);
       await chrome.tabs.update(state.appTabId, { active: true });
       await focusWindow(tab.windowId);
-      return true;
     } catch {
       /* the dashboard tab was closed */
-      return false;
     }
   });
 }
 
-// The ChatGPT tab owns the foreground from Generate through Copy. That keeps
-// the editor reliable while the prompt is typed, lets the person watch the
-// answer, and gives the async clipboard API the focus it needs. The dashboard
-// is focused again only after the answer has been handed back.
+// A background tab can still be typed into, but execCommand and the editor's
+// key handling are unreliable without document focus, so the run briefly owns
+// the foreground while the prompt is typed and sent. The same activation is
+// used again before Copy because ChatGPT writes to the async clipboard.
 async function activateChatTab(tabId) {
   return withFocusLock(async () => {
     try {
@@ -375,29 +361,22 @@ async function resumeCurrent() {
   await loadState();
   const job = state.current;
   if (!job) return;
-  logEvent(job.jobId, job.phase || "opening", "Resume: picking the job up after a worker reload");
-  const tab = await managedChatTab();
+  const tab = await findChatTab();
   if (!tab?.id) {
     await failCurrent("The ChatGPT tab was closed before the answer arrived");
     return;
   }
   try {
-    await activateChatTab(tab.id);
-    logEvent(job.jobId, job.phase || "opening", "Resume: ChatGPT tab is in the foreground");
     await ensureContent(tab.id);
-    logEvent(job.jobId, job.phase || "opening", "Resume: the ChatGPT bridge is ready");
+    await activateChatTab(tab.id);
     const reply = await chrome.tabs.sendMessage(tab.id, {
       type: "RUN_CHATGPT",
       jobId: job.jobId,
-      kind: job.kind,
       prompt: job.prompt,
       system: job.system ?? "",
       createdAt: job.createdAt,
     });
     if (reply?.busy) {
-      // The content script is still working on this job. Keep a watchdog armed
-      // so a script that dies mid-answer cannot leave the job running forever.
-      await armWatchdog(job.jobId);
       setTimeout(resumeCurrent, 4_000);
     } else if (!reply?.ok) {
       await failCurrent(reply?.error || "The ChatGPT page could not resume the job");
@@ -417,56 +396,32 @@ async function processQueue() {
     await saveState();
     return;
   }
+  pinChatFocus = false;
   state.current = { ...job, phase: "opening" };
   await saveState();
   broadcast({ type: "RUNNING", jobId: job.jobId, phase: "opening" });
-  logEvent(job.jobId, "opening", "Queue: job started; locating the ChatGPT tab");
   try {
     const tabId = await openChatTab();
-    logEvent(job.jobId, "opening", "Open: ChatGPT tab is ready (tab " + tabId + ")");
+    await ensureContent(tabId);
     await activateChatTab(tabId);
-    logEvent(job.jobId, "opening", "Open: ChatGPT is in the foreground; preparing the page");
-    const alive = await ensureContent(tabId);
-    logEvent(
-      job.jobId,
-      "opening",
-      alive?.busy
-        ? "Bridge: the content script is ready but still busy with the previous answer"
-        : "Bridge: content script is ready",
-    );
-    logEvent(job.jobId, "opening", "Prompt: handing the prompt to the ChatGPT page");
     const reply = await chrome.tabs.sendMessage(tabId, {
       type: "RUN_CHATGPT",
       jobId: job.jobId,
-      kind: job.kind,
       prompt: job.prompt,
       system: job.system ?? "",
       createdAt: job.createdAt,
     });
     if (!reply?.ok) {
       if (reply?.busy) {
-        // The page may already be running this exact job after a reload or a
-        // worker restart. Keep it current instead of sending a duplicate prompt.
-        if (reply.jobId === job.jobId) {
-          logEvent(job.jobId, "typing", "Prompt: the page is already running this job");
-          await armWatchdog(job.jobId);
-          return;
-        }
         state.queue.unshift(job);
         state.current = null;
+        pinChatFocus = false;
         await saveState();
         setTimeout(processQueue, 3_000);
         return;
       }
       throw new Error(reply?.error || "The ChatGPT page refused the prompt");
     }
-    logEvent(
-      job.jobId,
-      "typing",
-      reply.deduped
-        ? "Prompt: the page is already running this job"
-        : "Prompt: the page accepted the job; it is typing now",
-    );
     await armWatchdog(job.jobId);
     // A deduped reply means this tab is already typing or waiting; do not move
     // the dashboard back to "typing" while the page is waiting for an answer.
@@ -481,25 +436,16 @@ async function processQueue() {
 async function startJob(job, appTabId) {
   await loadState();
   if (appTabId) state.appTabId = appTabId;
-  if (state.current?.jobId === job.jobId) {
-    logEvent(job.jobId, state.current.phase || "opening", "Queue: this job is already running");
-    return;
-  }
-  if (state.queue.some((item) => item.jobId === job.jobId)) {
-    logEvent(job.jobId, "opening", "Queue: this job is already waiting in the queue");
-    return;
-  }
+  if (state.current?.jobId === job.jobId) return;
+  if (state.queue.some((item) => item.jobId === job.jobId)) return;
   // A finished answer that the dashboard has not acknowledged is re-broadcast
   // instead of typing the prompt again.
   if (state.results[job.jobId]) {
-    logEvent(job.jobId, "done", "Queue: replaying the saved answer instead of typing again");
     broadcast({ type: "RESULT", jobId: job.jobId, text: state.results[job.jobId] });
     return;
   }
-  logEvent(job.jobId, "opening", "Queue: job received from the dashboard");
   state.queue.push({
     jobId: job.jobId,
-    kind: job.kind,
     prompt: job.prompt,
     system: job.system ?? "",
     createdAt: job.createdAt ?? Date.now(),
@@ -518,6 +464,7 @@ async function cancelJob(jobId) {
       chrome.tabs.sendMessage(state.chatTabId, { type: "CANCEL", jobId }).catch(() => undefined);
     }
     state.current = null;
+    pinChatFocus = false;
   }
   await saveState();
   broadcast({ type: "CANCELLED", jobId });
@@ -541,8 +488,8 @@ async function failCurrent(message) {
   const job = state.current;
   if (!job) return;
   await disarmWatchdog();
-  logEvent(job.jobId, "done", "Stopped: " + message);
   state.current = null;
+  pinChatFocus = false;
   await saveState();
   broadcast({ type: "ERROR", jobId: job.jobId, message });
   setTimeout(processQueue, 1_000);
@@ -550,40 +497,15 @@ async function failCurrent(message) {
 
 async function completeCurrent(jobId, text) {
   await loadState();
-  const owns = Boolean(state.current && state.current.jobId === jobId);
-  // The answer is stored even if the service worker lost `current` (a restart
-  // between the last save and the reply) or the dashboard polled again. The
-  // completion endpoint claims the row, so a duplicate delivery is harmless;
-  // throwing the answer away here was how a finished ChatGPT turn disappeared.
-  if (!owns && state.results[jobId] === text) {
-    logEvent(jobId, "done", "Result: the dashboard already has this answer");
-    return true;
-  }
-  logEvent(
-    jobId,
-    "done",
-    "Result: answer received from the ChatGPT tab (" + String(text || "").length + " characters)",
-  );
+  if (!state.current || state.current.jobId !== jobId) return;
   await disarmWatchdog();
   state.results[jobId] = text;
-  if (owns) {
-    state.current = null;
-  }
+  state.current = null;
+  pinChatFocus = false;
   await saveState();
-  logEvent(jobId, "done", "Result: answer saved; handing it to the dashboard now");
   broadcast({ type: "RESULT", jobId, text });
-  if (owns) {
-    const appFocused = await focusAppTab();
-    logEvent(
-      jobId,
-      "done",
-      appFocused
-        ? "Result: dashboard is back in front"
-        : "Result: answer saved; the dashboard tab is no longer open",
-    );
-    setTimeout(processQueue, 800);
-  }
-  return true;
+  await focusAppTab(true);
+  setTimeout(processQueue, 800);
 }
 
 async function ensureOffscreen() {
@@ -624,49 +546,24 @@ chrome.alarms.onAlarm.addListener((alarm) => {
       return;
     }
     const alive = await ping(tabId);
-    // The content script is alive and has its own 20-minute budget. Keep a
-    // watchdog armed instead of letting the single alarm expire.
-    if (alive?.busy) {
-      await armWatchdog(job.jobId);
-      return;
-    }
-    // The script is idle but may have finished the answer and failed every
-    // acknowledgement. Recover that saved answer before declaring failure.
-    const pending = await chrome.tabs
-      .sendMessage(tabId, { type: "CHATGPT_PENDING", jobId: job.jobId })
-      .catch(() => null);
-    if (
-      pending?.jobId === job.jobId &&
-      typeof pending.text === "string" &&
-      pending.text
-    ) {
-      logEvent(job.jobId, "done", "Result: recovered the saved answer from the ChatGPT tab");
-      await completeCurrent(job.jobId, pending.text);
-      return;
-    }
+    // The content script is alive and has its own 20-minute budget.
+    if (alive?.busy) return;
     await failCurrent(
-      "The ChatGPT tab stopped before the answer was handed back. Reload the tab, stay signed in, then press Run again.",
+      "The ChatGPT tab stopped before the prompt was typed. Reload the tab, stay signed in, then press Run again.",
     );
   })().catch(() => undefined);
 });
 
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
-  if (message?.type === "CHATGPT_ROLE") {
-    awaitReady().then(() => {
-      respond({
-        ok: true,
-        managed: Boolean(sender.tab?.id && state.chatTabId === sender.tab.id && state.current),
-        jobId: state.current?.jobId ?? null,
-      });
-    });
-    return true;
-  }
   if (message?.type === "CHATGPT_CLIPBOARD") {
     readClipboard().then((text) => respond({ text }));
     return true;
   }
   if (message?.type === "CHATGPT_FOCUS") {
     awaitReady().then(async () => {
+      if (message.reason === "copy" && state.current?.jobId === message.jobId) {
+        pinChatFocus = true;
+      }
       if (state.chatTabId) await activateChatTab(state.chatTabId);
       respond({ ok: true });
     });
@@ -682,27 +579,26 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
         phase: message.phase,
         chars: message.chars,
       });
+      if (message.phase === "waiting" && !focusReturned.has(message.jobId)) {
+        focusReturned.add(message.jobId);
+        await focusAppTab();
+      }
     });
     respond({ ok: true });
     return;
   }
   if (message?.type === "CHATGPT_LOG") {
     awaitReady().then(async () => {
+      if (state.current?.jobId !== message.jobId) return;
       const entry = message.entry && typeof message.entry === "object" ? message.entry : {};
-      if (state.current?.jobId === message.jobId && entry.phase) {
-        await advancePhase(message.jobId, entry.phase);
-      }
-      // Logs are useful even when the job is no longer `current`: the final
-      // "answer received" line is sent in the same beat as the reply.
+      if (entry.phase) await advancePhase(message.jobId, entry.phase);
       broadcast({ type: "LOG", jobId: message.jobId, entry });
     });
     respond({ ok: true });
     return true;
   }
   if (message?.type === "CHATGPT_REPLY") {
-    completeCurrent(message.jobId, message.text)
-      .then((stored) => respond({ ok: true, stored: Boolean(stored) }))
-      .catch((error) => respond({ ok: false, error: String(error) }));
+    completeCurrent(message.jobId, message.text).then(() => respond({ ok: true }));
     return true;
   }
   if (message?.type === "CHATGPT_PROBLEM") {
@@ -725,19 +621,10 @@ chrome.runtime.onConnectExternal.addListener((port) => {
   ports.add(port);
   port.onDisconnect.addListener(() => ports.delete(port));
   loadState().then(async () => {
-    // Remember which dashboard tab is connected even when it reconnects to a
-    // job that is already running; completion returns the person here.
-    if (Number.isInteger(port.sender?.tab?.id)) {
-      state.appTabId = port.sender.tab.id;
-      await saveState();
-    }
-    // Adopt a ChatGPT tab the person already has open before the first run.
-    // Never re-adopt while a job is running: another ChatGPT tab must not
-    // become the managed tab and receive its focus/copy commands.
-    if (!state.current) {
-      const tab = await findChatTab().catch(() => null);
-      if (tab?.id) await saveState();
-    }
+    // Adopt a ChatGPT tab the person already has open so the drawer and the
+    // tab-update listener know about it before the first run.
+    const tab = await findChatTab().catch(() => null);
+    if (tab?.id) await saveState();
     await postStatus(port);
     const results = await pendingResults();
     if (results.length) {
@@ -765,7 +652,6 @@ chrome.runtime.onConnectExternal.addListener((port) => {
       startJob(
         {
           jobId: message.jobId,
-          kind: message.kind,
           prompt: message.prompt,
           system: message.system,
           createdAt: Date.now(),
@@ -786,7 +672,6 @@ chrome.runtime.onConnectExternal.addListener((port) => {
           delete state.results[message.jobId];
           await saveState();
         }
-        logEvent(message.jobId, "done", "Result: the dashboard stored the answer");
       });
       return;
     }
@@ -836,5 +721,6 @@ chrome.runtime.onInstalled.addListener(() => {
 });
 
 loadState();
+
 
 

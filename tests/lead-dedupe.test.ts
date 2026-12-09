@@ -102,6 +102,7 @@ function fakeClient() {
 
 vi.mock("@/lib/supabase/admin", () => ({
   getAdminClient: () => fakeClient(),
+  getDatabaseClient: async () => fakeClient(),
 }));
 
 vi.mock("@/lib/logger", () => ({

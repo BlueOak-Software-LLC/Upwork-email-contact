@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { emailSignatureLines } from "@/lib/email-signature";
 import { updateContactSchema } from "@/lib/validation/contact";
 import { createSenderAccountSchema, updateSenderAccountSchema } from "@/lib/validation/outreach";
 
@@ -33,6 +32,7 @@ describe("sender account validation", () => {
   });
 });
 
+<<<<<<< HEAD
 describe("canonical email signature", () => {
   it("uses only the sender profile WhatsApp number as a digits-only wa.me link", () => {
     expect(emailSignatureLines({
@@ -63,6 +63,8 @@ describe("canonical email signature", () => {
   });
 });
 
+=======
+>>>>>>> 38a3d0b (update the full logic)
 describe("contact PATCH validation", () => {
   it("leaves status, source and tags alone when only notes change", () => {
     expect(updateContactSchema.parse({ notes: "called twice" })).toEqual({

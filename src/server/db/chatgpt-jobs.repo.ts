@@ -1,4 +1,4 @@
-import { getAdminClient } from "@/lib/supabase/admin";
+import { getDatabaseClient } from "@/lib/supabase/admin";
 import type { Database } from "@/types/database";
 import { ApiError } from "@/server/http/errors";
 import { isMissingSchema } from "@/server/db/schema-guard";
@@ -33,7 +33,7 @@ export const chatgptJobsRepo = {
     context: Database["public"]["Tables"]["chatgpt_jobs"]["Insert"]["context"];
     createdBy: string;
   }): Promise<ChatGptJobRow> {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const { data, error } = await supabase
       .from("chatgpt_jobs")
       .insert({
@@ -68,14 +68,14 @@ export const chatgptJobsRepo = {
   },
 
   async get(id: string): Promise<ChatGptJobRow | null> {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const { data, error } = await supabase.from("chatgpt_jobs").select("*").eq("id", id).maybeSingle();
     if (error) throw schemaError(error);
     return (data as ChatGptJobRow | null) ?? null;
   },
 
   async listForLead(leadId: string, limit = 30): Promise<ChatGptJobRow[]> {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const { data, error } = await supabase
       .from("chatgpt_jobs")
       .select("*")
@@ -94,7 +94,7 @@ export const chatgptJobsRepo = {
    * already owns the run.
    */
   async start(id: string): Promise<{ job: ChatGptJobRow; claimed: boolean }> {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const now = new Date().toISOString();
     const { data, error } = await supabase
       .from("chatgpt_jobs")
@@ -129,7 +129,7 @@ export const chatgptJobsRepo = {
     id: string,
     responseText: string,
   ): Promise<{ job: ChatGptJobRow; claimed: boolean }> {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const { data, error } = await supabase
       .from("chatgpt_jobs")
       .update({ status: "completing", response_text: responseText, error: null })
@@ -148,7 +148,7 @@ export const chatgptJobsRepo = {
 
   /** Called only after the proposal/draft was written successfully. */
   async finishCompletion(id: string): Promise<ChatGptJobRow> {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     // The proposal/draft is already written. Retry a transient status update a
     // couple of times rather than leaving the job stuck in `completing`.
     for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -171,7 +171,7 @@ export const chatgptJobsRepo = {
 
   /** A validation/SQL failure releases the claim so a corrected answer can retry. */
   async releaseCompletion(id: string): Promise<void> {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const { error } = await supabase
       .from("chatgpt_jobs")
       .update({ status: "running", response_text: null, error: null })
@@ -181,7 +181,7 @@ export const chatgptJobsRepo = {
   },
 
   async fail(id: string, message: string): Promise<ChatGptJobRow> {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const { data, error } = await supabase
       .from("chatgpt_jobs")
       .update({ status: "failed", error: message.slice(0, 2_000) })
@@ -202,7 +202,7 @@ export const chatgptJobsRepo = {
    * generation for that lead forever (the browser budget is 20 minutes).
    */
   async cancelStale(leadId: string, maxAgeMs = 45 * 60 * 1000): Promise<number> {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const cutoff = new Date(Date.now() - maxAgeMs).toISOString();
     const { data, error } = await supabase
       .from("chatgpt_jobs")
@@ -216,7 +216,7 @@ export const chatgptJobsRepo = {
   },
 
   async cancel(id: string): Promise<ChatGptJobRow> {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const { data, error } = await supabase
       .from("chatgpt_jobs")
       .update({ status: "cancelled" })

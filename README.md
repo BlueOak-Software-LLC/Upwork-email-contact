@@ -19,7 +19,7 @@ Next.js 15 app that is **both the dashboard and the backend**, on **Supabase** +
 | --- | --- |
 | App | Next.js 15 App Router, React 19, TypeScript strict, `src/` + `@/*` |
 | Styling | Tailwind CSS v4 (`@tailwindcss/postcss`, theme tokens in `globals.css`) |
-| Data | Supabase Postgres (RLS on, service-role access from the server), Supabase Storage (`proposals` bucket), Supabase Auth (magic link) |
+| Data | Supabase Postgres (owner-scoped RLS), Supabase Storage (`proposals` bucket), Supabase Auth (email/password + admin invitations) |
 | Client data | TanStack Query v5 hitting our own `/api` routes |
 | Validation | Zod v4 for env, inbound payloads, and LLM output coercion |
 | Generation | **The user's signed-in ChatGPT tab** through `chatgpt-extension/`. No OpenAI/ChatGPT API key and no model API call from the server. The server prepares durable jobs, then parses/sanitises the answer |
@@ -52,8 +52,9 @@ Next.js 15 app that is **both the dashboard and the backend**, on **Supabase** +
 │   ├── 0010_sender_profile.sql            sender profile fields: role, phone,
 │   │                                      WhatsApp, LinkedIn, website, location,
 │   │                                      experience, skills
-│   └── 0011_retire_ai_settings.sql        drops the unused API-key table,
-│                                          defaults proposals to chatgpt-session
+│   ├── 0011_retire_ai_settings.sql        drops the unused API-key table,
+│   │                                      defaults proposals to chatgpt-session
+│   └── 0014_private_accounts.sql          owner-scoped rows, RLS and per-account uniqueness
 ├── chatgpt-extension/                     MV3 bridge: types the prompt in the signed-in ChatGPT tab
 ├── public/fonts/                          Source Sans 3 (OFL) used by the PDF compiler
 ├── templates/pdfme/proposal-template.json # ← reference copy of one compiled doc (Designer import)
@@ -215,8 +216,8 @@ booked" is one story in one table.
 # 1. apply the migration once (Supabase SQL editor, after 0001–0004)
 #    supabase/migrations/0005_email_tracking.sql
 
-# 2. tracked links use the branded domain (default; set it only to change it)
-TRACKING_DOMAIN=https://email.blueoaksoftware.cloud
+# 2. tell the app where recipients can reach it — a public HTTPS origin, not localhost
+TRACKING_DOMAIN=https://your-app.vercel.app
 EMAIL_TRACKING=true
 LINK_TRACKING=true
 TRACKING_RETENTION_DAYS=365
@@ -256,12 +257,6 @@ without keeping the request log. Add to `vercel.json` when you want it automatic
 
 ## 4. The ingest contract
 
-`POST /api/leads` is listed in the middleware's public paths because the scraper
-has no Supabase session cookie. That does **not** make it unauthenticated: the
-route calls `requireApiKey` and accepts only `x-api-key: $API_MASTER_KEY` (or a
-signed-in user). Without this exception the production middleware redirected the
-scraper to `/login` before the route could read the key.
-
 `POST /api/leads` accepts exactly your payload shape — every key nullable, empty
 strings and empty arrays welcome, unknown keys preserved verbatim in
 `raw_payload`, and a bare array of payloads accepted too:
@@ -287,11 +282,6 @@ strings and empty arrays welcome, unknown keys preserved verbatim in
 }
 ```
 
-The five `contact_information` lists accept objects (the documented shape) or
-bare strings; a string is promoted to `{ "url": … }` for the three link lists
-and to `{ "contact_value": … }` for verified/potential contacts, so a scraper
-that writes a plain list of URLs does not lose them.
-
 **`job_information.job_description` is the primary input for generation.** It is
 stored as-is in `leads.job_description` (migration `0004` also folds it into the
 `search` tsvector, and `/api/leads?q=` matches it), clipped to 3,600 characters
@@ -299,10 +289,7 @@ when embedded, and injected into **both** prompts — `ppd_document` (labelled
 "THE POST TEXT", the rule being that every claim about the client traces to it, the
 title or the research notes, while the plan itself — timeline, milestones, formats,
 indicative range — is the writer's to decide, with no bracketed placeholders) and
-`email_draft` (which must open by naming one concrete detail from it, mirrors
-the reviewed PPD's approach, puts 1–2 verified reference links inline in the
-experience paragraph, answers every question, and returns exactly
-`{ "email": { "subject", "content" } }`). It is also accepted at the top
+`email_draft` (which must open by naming one concrete detail from it). It is also accepted at the top
 level (`job_description`), as `job_information.description`, and as an array of
 paragraph strings or `{ "text": … }` blocks. A payload with no description is not
 an error: the prompt then says so explicitly and writes from title + industry +
@@ -484,18 +471,15 @@ are unchanged.
 1. The dashboard prepares a row in `chatgpt_jobs` and returns the prompt.
 2. The extension receives it over `chrome.runtime.connect(EXTENSION_ID)`, reuses
    the ChatGPT tab and conversation already open, types the prompt once, starts it,
-   reports **waiting** immediately, and reads the completed assistant turn.
-   Copy is only taken after the stop control disappears and only when the
-   clipboard holds the JSON shape the job needs; otherwise Copy is clicked again.
-3. The content script saves the answer and retries until the worker acknowledges
-   it; the dashboard then posts it to `/api/chatgpt/jobs/:id/complete`. That route
+   reports **waiting** immediately, and reads the completed answer through
+   ChatGPT's Copy button.
+3. The dashboard posts the answer to `/api/chatgpt/jobs/:id/complete`. That route
    parses JSON, applies `sanitizePpd`/`sanitizeEmail`, and writes the proposal or
    draft. A failed parse stays retryable instead of half-saving a document.
 
 Everything is visible in the **ChatGPT session** drawer: connection state, queue,
-prompt transcript, progress, a timestamped **Extension log** (Queue, Open,
-Prompt, Input, Sent, Wait, Answer, Copy, Handoff, Result, Done), errors,
-Cancel/Run, and a textarea for pasting
+prompt transcript, progress, a timestamped **Extension log** (Opening, Input,
+Start, Sent, Wait, Copied, Done), errors, Cancel/Run, and a textarea for pasting
 an answer by hand when the extension cannot be installed. There is deliberately no
 iframe: ChatGPT cannot be embedded usefully, so the drawer shows the job and the
 extension drives the real tab in the background.
@@ -509,29 +493,16 @@ passwords.
 **Prompt templates** live in `/settings/prompts`: `ppd_document`, `email_draft`
 and `follow_up`. They are global (any dashboard user can edit them), so treat
 that page as workspace configuration. Token/temperature fields still exist on
-old rows but the ChatGPT session ignores them. A saved `email_draft` row wins
-over the code default: after upgrading, reset it on Settings → Prompts (or
-delete the row) to receive the new exact `subject`/`content` contract and the
-inline-reference instructions.
+old rows but the ChatGPT session ignores them.
 
-**Console logs.** The server prints exactly two JSON lines in normal operation:
-`leads_received` (the lead payloads accepted by `POST /api/leads`) and
-`chatgpt_response_received` (the answer handed back by the extension). Request
-lines, prompt preparation, status touches, tracking and other internal steps are
-suppressed centrally in `src/lib/logger.ts`; set `LOG_LEVEL=debug` to see the
-full trail while debugging. The `EMAIL_PROVIDER=log` dry run no longer prints the
-message body either — the row at `/emails` is the record.
-
-The default PPD prompt asks for a concise 400–600-word document in up to six
-sections, and explicitly forbids company branding, invented case studies and
-bracketed placeholders. Its approach is an ordered feature/delivery sequence,
-not a weekly plan; the job-specific timeline and lean budget appear near the
-bottom. Hourly quotes must respect the USD 25/hour floor. The default email
-prompt uses web search for verified live-product examples (never presented as
-the writer's own work), follows the reviewed PPD's approach, and includes its
-timeline and budget, truthful availability, answers to post questions, and one
-15-minute meeting request. Direct questions are sent as `{{job_questions}}`;
-supplied screening text is passed as `{{job_qusetion_content}}`.
+The default PPD prompt targets 400–600 words in up to six sections and forbids
+company branding, invented case studies and bracketed placeholders. Its approach
+is an ordered sequence of job-specific delivery steps, with timeline and budget
+near the end; hourly quotes respect the USD 25/hour floor. The email policy uses
+only the reviewed PPD, job post and sender profile (no web research or invented
+examples), carries over the plan and budget, answers direct questions and
+screening text, and requests a 15-minute call. Direct questions are passed as
+`{{job_questions}}`; supplied screening text uses `{{job_qusetion_content}}`.
 
 The default email prompt does three things a model usually skips:
 
@@ -750,9 +721,13 @@ Required env (see `.env.example`):
 | `EMAIL_PROVIDER` / `EMAIL_FROM` / `EMAIL_REPLY_TO` + `RESEND_API_KEY` or `SMTP_*` | fallback env-based sending; per-account SMTP wins when `senderAccountId` is given |
 | `REQUIRE_SESSION` | development only: `true` exercises the login gate. Production always requires Supabase Auth |
 
-Production gates the dashboard behind Supabase Auth. Create/invite the people who
-will use it in **Supabase → Authentication → Users** before deploying; the login
-page sends a magic link. Development stays open unless `REQUIRE_SESSION=true`.
+Production gates the dashboard behind Supabase Auth. Sign in with an email and
+password; platform administrators invite additional private accounts from
+**Settings → Invite accounts**. The first (oldest) Supabase user is the initial
+administrator; add more addresses with `PLATFORM_ADMIN_EMAILS` if needed.
+Apply `0014_private_accounts.sql` before inviting independent users: it assigns
+existing rows to the oldest account and enforces ownership with RLS. Development
+stays open unless `REQUIRE_SESSION=true`.
 
 ```bash
 npm run dev        # http://localhost:3000
@@ -865,7 +840,7 @@ free-text address · both prompts inline) · **Email draft card** (to/cc/subject
 ### The three prompts
 
 `GET/PUT /api/prompts` and `/settings/prompts` expose `ppd_document` (writes the
-block PPD), `email_draft` (writes the technical subject/body from the reviewed PPD, with reference links inline and exactly `{ "email": { "subject", "content" } }`) and
+block PPD), `email_draft` (writes subject/body from the reviewed PPD) and
 `follow_up` (writes the next message on an existing thread). All three
 are stored in `prompt_templates` — a row only exists once you edit it, so a
 reset falls back to the code default in
@@ -901,7 +876,6 @@ vercel --prod        # or push to GitHub → Import Project
 | Symptom | Cause / fix |
 | --- | --- |
 | Every route returns 500 `internal_error` — “Invalid environment configuration: API_MASTER_KEY: Too small” | A blank value in `.env.local` (`API_MASTER_KEY=`) is now treated as **unset** (`lib/env.ts` drops empty strings before validating). Pull this fix; previously an empty optional var failed its own constraint. |
-| The scraper gets a `302`/`307` to `/login` (HTML) instead of JSON from `POST /api/leads` | The production middleware gated every non-public path before the route's `x-api-key` check. `/api/leads` is now in `PUBLIC_PATHS` while the route still calls `requireApiKey`; deploy this build. A per-deployment `*.vercel.app` preview can also be behind Vercel Deployment Protection — point `LEAD_URL` at the production alias or add a bypass secret. |
 | `TypeError: fetch failed` on `/api/*` | The function could not reach `NEXT_PUBLIC_SUPABASE_URL` (offline sandbox, VPN, wrong project ref, or paused project). `/api/health` shows it as `"status":"degraded"` with the reason. |
 | `upstream_error … Failed to list leads` | Migration `0002_leads_senders_proposals.sql` not applied yet (tables missing). |
 | `Cannot save prompt overrides: the prompt_templates table is missing … apply supabase/migrations/0003_prompt_templates_review_flow.sql` (502 from `PUT /api/prompts`) | Migration **0003** not applied. Until then prompt reads fall back to the code defaults, generation still works, and the review stamp / custom-recipient provenance are dropped from the write with a `db_columns_missing` log line — but you cannot save edited prompts. |
@@ -915,9 +889,8 @@ vercel --prod        # or push to GitHub → Import Project
 | A job fails with `Could not establish connection. Receiving end does not exist.` right after reloading the extension | The open ChatGPT tab still holds the old, orphaned content script. Extension 1.0.5 clears its `already loaded` flag and re-injects (with one tab reload as a fallback), so just press **Run** again. On older builds, reload the ChatGPT tab first. |
 | **Run** opens a new ChatGPT chat instead of using the conversation on screen | Fixed in extension 1.0.5. The current conversation is reused; the **New chat** control is only checked as a readiness signal and is never clicked. |
 | The drawer says **The prompt is still in the message box…** | The tab was in the background, the composer was not the real one, or the send control was disabled. Extension 1.0.5 focuses the tab, scores the real composer, types once, then tries the send button, Enter and the form once each. It never types a second copy. If it still fails, click the composer once and press **Run** again; the message includes a `composer=… chars=… users=…` diagnostic line. |
-| The drawer stays on **typing the prompt** after ChatGPT has started answering | The content script sends `waiting` immediately after the prompt is accepted and every five seconds while the answer is generating. The drawer also shows a timestamped **Extension log** (`Queue`, `Open`, `Prompt`, `Input`, `Sent`, `Wait`, `Answer`, `Copy`, `Handoff`, `Result`, `Done`) under the job and in **Details**. |
-| ChatGPT answers but **Copy** gets nothing, or the answer arrives as plain text | Extension 1.0.8 waits for the stop control to disappear, focuses the ChatGPT tab, then clicks Copy up to three times. A clipboard entry is accepted only when it parses to the expected structured answer (`ppd.sections` or `email.subject`/`email.content`) and matches the current turn. Structured JSON visible in the page is the last fallback; an unstructured answer fails with a message instead of saving prose. |
-| ChatGPT finished, but the dashboard never showed the PPD/draft | Extension 1.0.6 saves the answer under `upworkChatAnswer:<jobId>` and waits for the worker’s `CHATGPT_REPLY` acknowledgement before clearing the active job. A sleeping worker is retried; a page reload resends the saved answer instead of typing the prompt again. The drawer names the failed step (Handoff/Result) when it still cannot store it. |
+| The drawer stays on **typing the prompt** after ChatGPT has started answering | Fixed in extension 1.0.5. The content script now sends `waiting` immediately after the prompt is accepted and every five seconds while the answer is generating, instead of waiting for the first answer characters. The drawer also shows a timestamped **Extension log** (`Opening`, `Input`, `Start`, `Sent`, `Wait`, `Copied`, `Done`) under the job and in **Details**. |
+| ChatGPT answers but **Copy** gets nothing, or the answer arrives as plain text | Fixed in extension 1.0.5. The worker raises the ChatGPT window and waits for document focus before clicking Copy; focus changes are serialized so the dashboard cannot steal focus back during the clipboard write. If the page still refuses the async clipboard write, the extension copies the rendered answer itself with a focused selection. The extension log shows which path succeeded. |
 | The ChatGPT tab shows a dimmed composer and nothing is typed | The page had not finished rendering, was discarded, or is signed out. The content script now waits 25 seconds for a visible composer and then fails with a clear reason instead of hanging; the worker also reloads a discarded tab. Reload chatgpt.com, stay signed in, then press **Run**. |
 | ChatGPT answered but the PPD did not appear | The server rejected a non-JSON or incomplete answer. The drawer returns the job to **running** and the toast names the parse error; paste a corrected JSON answer with the manual-paste box, or press **Run** again. |
 | `chatgpt_jobs` table missing / `0008` or `0009` error | Apply `supabase/migrations/0008_chatgpt_session_followups.sql`, then `0009_chatgpt_completion_claim.sql`; PPD, email and follow-up preparation all write there, and finalisation needs the `completing` state. |
@@ -933,8 +906,7 @@ vercel --prod        # or push to GitHub → Import Project
 | One Gmail open shows up as two events | Expected, and not a bug: Gmail fetches the pixel through `googleimageproxy.com` **and** `googleusercontent.com`, twice each. The 60-second dedupe window is keyed on the truncated user-agent, so genuinely different clients still count separately — that is why "unique openers" counts *messages opened*, not requests. |
 | A tracking link `302`s to the wrong host | It cannot. `validateDestination()` runs again at click time (and the stored URL was validated at send time), so a link edited straight in the database to a private/metadata address returns 400 instead of redirecting. |
 
-In dev, `/api/*` is open when `API_MASTER_KEY` is empty. That open mode is
-deliberate, but it is quiet: only the two receive events below reach the console;
+In dev, `/api/*` is open when `API_MASTER_KEY` is empty (logged as `api_open_dev_mode`);
 the same config in production answers `403` until you set a key.
 
 ## 12. Security notes
@@ -986,7 +958,5 @@ the same config in production answers `403` until you set a key.
 * [x] Production gates the dashboard behind Supabase Auth automatically; development stays open.
       Set `REQUIRE_SESSION=true` to exercise the gate locally. `/o/*` and `/c/*` stay public so
       tracking links keep working
-* [ ] Per-user/tenant ownership: leads, proposals, prompt templates and sender profiles are currently
-      a shared workspace. The server uses the service-role client, so RLS does not isolate rows between
-      signed-in people. Add `owner_id`/`workspace_id` + policies before inviting independent users;
-      a shared team that trusts every member can keep the current model
+* [x] Private accounts: migration `0014_private_accounts.sql` adds owner-scoped rows and RLS;
+      the oldest existing account owns legacy data, and platform administrators send invitations

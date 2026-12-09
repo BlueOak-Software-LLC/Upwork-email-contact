@@ -1,4 +1,4 @@
-import { getAdminClient } from "@/lib/supabase/admin";
+import { getDatabaseClient } from "@/lib/supabase/admin";
 import type { Database } from "@/types/database";
 import type { PromptKey, PromptTemplateText } from "@/server/services/prompts/proposal.prompt";
 import { isMissingSchema, REVIEW_FLOW_MIGRATION } from "@/server/db/schema-guard";
@@ -20,7 +20,7 @@ export const promptTemplatesRepo = {
    * generation, so those errors degrade to the default with one log line.
    */
   async get(key: PromptKey): Promise<Row | null> {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const { data, error } = await supabase
       .from("prompt_templates")
       .select("*")
@@ -46,7 +46,7 @@ export const promptTemplatesRepo = {
     reasoningEffort: "none" | "minimal" | "low" | "medium" | "high" | null;
     note: string | null;
   }): Promise<Row> {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const { data, error } = await supabase
       .from("prompt_templates")
       .upsert(
@@ -60,7 +60,7 @@ export const promptTemplatesRepo = {
           reasoning_effort: input.reasoningEffort,
           note: input.note,
         },
-        { onConflict: "key" },
+        { onConflict: "owner_id,key" },
       )
       .select("*")
       .single();
@@ -77,7 +77,7 @@ export const promptTemplatesRepo = {
 
   /** "Reset to default" — the code default becomes authoritative again. */
   async remove(key: PromptKey): Promise<boolean> {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const { error, count } = await supabase
       .from("prompt_templates")
       .delete({ count: "exact" })

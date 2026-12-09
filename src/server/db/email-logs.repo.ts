@@ -1,4 +1,4 @@
-import { getAdminClient } from "@/lib/supabase/admin";
+import { getDatabaseClient } from "@/lib/supabase/admin";
 import { logger } from "@/lib/logger";
 import { isMissingSchema } from "@/server/db/schema-guard";
 import type {
@@ -73,7 +73,7 @@ export const emailLogsRepo = {
   async list(query: ListEmailLogsQuery): Promise<Paged<EmailLogRow>> {
     const from = (query.page - 1) * query.pageSize;
     const to = from + query.pageSize - 1;
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
 
     // Two explicit queries rather than one factory that takes a column string:
     // PostgREST resolves the result type from the *literal* select text, so a
@@ -127,7 +127,7 @@ export const emailLogsRepo = {
 
   /** Full row including tracking counters, for `/emails/[id]`. */
   async byId(id: string): Promise<Maybe<EmailLogRow>> {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const { data, error } = await supabase
       .from("email_logs")
       .select(LOG_COLUMNS)
@@ -160,7 +160,7 @@ export const emailLogsRepo = {
   async sentMessageIds(draftIds: string[]): Promise<Map<string, string | null>> {
     const result = new Map<string, string | null>();
     if (draftIds.length === 0) return result;
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const { data, error } = await supabase
       .from("email_logs")
       .select("draft_id,provider_message_id")
@@ -177,7 +177,7 @@ export const emailLogsRepo = {
 
   /** The row plus the contact it went to. */
   async withContact(id: string) {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const { data, error } = await supabase
       .from("email_logs")
       .select(`${LOG_COLUMNS}, contact:contacts(id,name,email,company,status)`)
@@ -222,7 +222,7 @@ export const emailLogsRepo = {
       sentAt?: Maybe<string>;
     },
   ): Promise<boolean> {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const { data, error } = await supabase
       .from("email_logs")
       .update({
@@ -249,7 +249,7 @@ export const emailLogsRepo = {
    * column drops the token and the send continues, untracked.
    */
   async create(input: LogWriteInput): Promise<Maybe<string>> {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const payload = {
       contact_id: input.contactId ?? null,
       draft_id: input.draftId ?? null,
@@ -297,7 +297,7 @@ export const emailLogsRepo = {
     since.setUTCDate(since.getUTCDate() - (days - 1));
     since.setUTCHours(0, 0, 0, 0);
 
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const { data, error } = await supabase
       .from("email_logs")
       .select("id,status,created_at,tracking_token,open_count,click_count");

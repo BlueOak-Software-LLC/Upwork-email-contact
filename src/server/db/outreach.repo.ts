@@ -1,4 +1,4 @@
-import { getAdminClient } from "@/lib/supabase/admin";
+import { getDatabaseClient } from "@/lib/supabase/admin";
 import { isMissingSchema, withoutMissingColumns, REVIEW_FLOW_MIGRATION } from "@/server/db/schema-guard";
 import type { Database } from "@/types/database";
 import type {
@@ -41,7 +41,7 @@ export const proposalsRepo = {
     emailHtml?: string | null;
     error?: string | null;
   }): Promise<ProposalRow> {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const { data, error: insertError } = await supabase
       .from("proposals")
       .insert({
@@ -70,7 +70,7 @@ export const proposalsRepo = {
   },
 
   async byId(id: string): Promise<ProposalRow> {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const { data, error } = await supabase
       .from("proposals")
       .select("*")
@@ -85,7 +85,7 @@ export const proposalsRepo = {
     id: string,
     patch: Database["public"]["Tables"]["proposals"]["Update"],
   ): Promise<ProposalRow> {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     let payload = patch as Record<string, unknown>;
     // Migration 0003 adds ppd_reviewed_at / pdf_generated_at. Until it is
     // applied, drop those keys rather than failing the review or the PDF stamp.
@@ -129,7 +129,7 @@ export const proposalsRepo = {
   },
 
   async listByLead(leadId: string): Promise<ProposalRow[]> {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const { data, error } = await supabase
       .from("proposals")
       .select("*")
@@ -159,7 +159,7 @@ export const draftsRepo = {
     parentDraftId?: string | null;
     purpose?: "initial" | "follow_up" | "manual";
   }): Promise<EmailDraftRow> {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     let payload: Record<string, unknown> = {
       lead_id: input.leadId,
       lead_contact_id: input.leadContactId ?? null,
@@ -206,7 +206,7 @@ export const draftsRepo = {
   },
 
   async byId(id: string): Promise<EmailDraftRow & { lead?: LeadRow }> {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const { data, error } = await supabase
       .from("email_drafts")
       .select("*, lead:leads(*)")
@@ -221,7 +221,7 @@ export const draftsRepo = {
     id: string,
     patch: Database["public"]["Tables"]["email_drafts"]["Update"],
   ): Promise<EmailDraftRow> {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     let payload = patch as Record<string, unknown>;
     for (let attempt = 0; attempt < 3; attempt += 1) {
       const { data, error } = await supabase
@@ -252,7 +252,7 @@ export const draftsRepo = {
   },
 
   async listByLead(leadId: string): Promise<EmailDraftRow[]> {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const { data, error } = await supabase
       .from("email_drafts")
       .select("*")
@@ -263,7 +263,7 @@ export const draftsRepo = {
   },
 
   async pendingForSenderToday(senderAccountId: string): Promise<number> {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const start = new Date();
     start.setUTCHours(0, 0, 0, 0);
     const { count } = await supabase

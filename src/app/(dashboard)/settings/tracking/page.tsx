@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getAdminClient } from "@/lib/supabase/admin";
+import { getDatabaseClient } from "@/lib/supabase/admin";
 import { logger } from "@/lib/logger";
 import { getServerEnv, linkTrackingEnabled, trackingOrigin } from "@/lib/env";
 import { TrackingPanel } from "@/components/settings/tracking-panel";
@@ -18,7 +18,8 @@ export const metadata: Metadata = { title: "Tracking" };
 export default async function TrackingSettingsPage() {
   const env = getServerEnv();
 
-  const { data } = await getAdminClient()
+  const supabase = await getDatabaseClient();
+  const { data } = await supabase
     .from("email_logs")
     .select("id,tracking_token")
     .not("tracking_token", "is", null)

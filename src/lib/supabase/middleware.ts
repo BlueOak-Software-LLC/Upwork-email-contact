@@ -24,6 +24,7 @@ const REQUIRE_SESSION =
 const PUBLIC_PATHS = [
   "/login",
   "/auth",
+  "/accept-invite",
   "/api/health",
   "/api/email/send",
   "/o",

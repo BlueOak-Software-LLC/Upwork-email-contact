@@ -1,4 +1,4 @@
-import { getAdminClient } from "@/lib/supabase/admin";
+import { getAdminClient, getDatabaseClient } from "@/lib/supabase/admin";
 import { logger } from "@/lib/logger";
 import { ApiError } from "@/server/http/errors";
 import { isMissingSchema } from "@/server/db/schema-guard";
@@ -192,7 +192,7 @@ export const trackingRepo = {
 
   /** Timeline for one delivered message, newest first. */
   async eventsForLog(logId: string, limit = 100): Promise<TrackingEventRow[]> {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const { data, error } = await supabase
       .from("tracking_events")
       .select(EVENT_COLUMNS)
@@ -212,7 +212,7 @@ export const trackingRepo = {
     type?: TrackingEventType;
     logId?: string;
   }): Promise<{ items: TrackingEventRow[]; total: number }> {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const from = (query.page - 1) * query.pageSize;
     let builder = supabase
       .from("tracking_events")
@@ -232,7 +232,7 @@ export const trackingRepo = {
 
   /** Links of one log row with their click counts, for the detail page. */
   async linksForLog(logId: string): Promise<TrackedLinkRow[]> {
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const { data, error } = await supabase
       .from("tracked_links")
       .select("id,log_id,token,destination_url,label,click_count,first_click_at,last_click_at,created_at")
@@ -255,7 +255,7 @@ export const trackingRepo = {
   async latestByDraft(draftIds: string[]): Promise<Map<string, LatestLogForDraft>> {
     const map = new Map<string, LatestLogForDraft>();
     if (draftIds.length === 0) return map;
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const { data, error } = await supabase
       .from("email_logs")
       .select("id,draft_id,tracking_token,open_count,click_count,last_open_at,last_click_at,last_event_at,status")
@@ -307,7 +307,7 @@ export const trackingRepo = {
     const since = new Date(Date.now() - (days - 1) * 86_400_000);
     since.setUTCHours(0, 0, 0, 0);
 
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const { data, error } = await supabase
       .from("email_logs")
       .select(
@@ -407,7 +407,7 @@ export const trackingRepo = {
   /** Sent, never opened, at least `days` ago — the Overview attention queue. */
   async staleSends(days = 7, limit = 8): Promise<StaleSend[]> {
     const before = new Date(Date.now() - days * 86_400_000).toISOString();
-    const supabase = getAdminClient();
+    const supabase = await getDatabaseClient();
     const { data, error } = await supabase
       .from("email_logs")
       .select("id,to_email,subject,sent_at,draft_id,open_count,click_count")

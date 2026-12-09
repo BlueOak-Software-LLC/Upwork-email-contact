@@ -36,6 +36,8 @@ const ServerEnvSchema = z.object({
 
   // Optional shared secret guarding the /api routes
   API_MASTER_KEY: z.string().min(12).optional(),
+  /** Comma-separated platform administrators allowed to invite accounts. */
+  PLATFORM_ADMIN_EMAILS: z.string().default(""),
 
   // Encrypts sender-account SMTP passwords before they are stored in Postgres
   APP_ENCRYPTION_KEY: z.string().min(16).optional(),

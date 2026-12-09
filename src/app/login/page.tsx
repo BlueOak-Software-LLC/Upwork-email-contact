@@ -1,34 +1,54 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/input";
 
-/**
- * Passwordless magic-link sign-in.
- * `redirectTo` must be listed in Supabase → Auth → URL Configuration.
- */
 export default function LoginPage() {
+  const router = useRouter();
   const [email, setEmail] = useState("");
-  const [sent, setSent] = useState(false);
+  const [password, setPassword] = useState("");
+  const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
     setLoading(true);
     setError(null);
+    setNotice(null);
     try {
-      const supabase = createClient();
-      const { error: err } = await supabase.auth.signInWithOtp({
-        email,
-        options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+      const { error: signInError } = await createClient().auth.signInWithPassword({
+        email: email.trim().toLowerCase(),
+        password,
       });
-      if (err) throw err;
-      setSent(true);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not send the link");
+      if (signInError) throw signInError;
+      router.replace("/");
+      router.refresh();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not sign in");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function sendPasswordLink() {
+    setLoading(true);
+    setError(null);
+    setNotice(null);
+    try {
+      if (!email.trim()) throw new Error("Enter your account email first.");
+      const { error: resetError } = await createClient().auth.resetPasswordForEmail(
+        email.trim().toLowerCase(),
+        { redirectTo: `${window.location.origin}/auth/callback?next=%2Faccept-invite` },
+      );
+      if (resetError) throw resetError;
+      setNotice("If that account exists, a password setup link has been sent.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not send the setup link");
     } finally {
       setLoading(false);
     }
@@ -40,7 +60,7 @@ export default function LoginPage() {
         <div>
           <h1 className="text-lg font-semibold">Sign in</h1>
           <p className="text-sm text-muted">
-            We email you a magic link — no passwords stored here.
+            Use your invited account email and password.
           </p>
         </div>
 
@@ -50,21 +70,45 @@ export default function LoginPage() {
             required
             autoComplete="email"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(event) => setEmail(event.target.value)}
             placeholder="you@company.com"
           />
         </Field>
+        <Field label="Password">
+          <Input
+            type="password"
+            required
+            autoComplete="current-password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+          />
+        </Field>
 
-        {sent ? (
-          <p className="rounded-lg bg-brand/10 p-3 text-sm text-brand">
-            Check {email} for the login link.
+        {notice ? (
+          <p role="status" className="rounded-lg bg-brand/10 p-3 text-sm text-brand">
+            {notice}
           </p>
         ) : null}
-        {error ? <p className="text-sm text-danger">{error}</p> : null}
+        {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
 
         <Button type="submit" className="w-full justify-center" loading={loading}>
-          Send magic link
+          Sign in
         </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          className="w-full justify-center"
+          disabled={loading}
+          onClick={sendPasswordLink}
+        >
+          Set or reset password by email
+        </Button>
+        <p className="text-center text-xs text-muted">
+          Have an invitation?{" "}
+          <Link href="/accept-invite" className="text-brand hover:underline">
+            Accept it
+          </Link>
+        </p>
       </form>
     </main>
   );

@@ -16,7 +16,7 @@ import { TableSkeleton } from "@/components/ui/skeleton";
 import { cn, truncate } from "@/lib/utils";
 import { LEAD_DATE_RANGES, leadDateRange, type LeadDateRangeKey } from "@/lib/date-ranges";
 import { paginationItems } from "@/lib/pagination";
-import type { LeadPipeline } from "@/types/lead";
+import { LEAD_STATUSES, type LeadPipeline } from "@/types/lead";
 
 const PIPELINE_OPTIONS: Array<{ value: LeadPipeline; label: string }> = [
   { value: "sent", label: "Email sent" },
@@ -60,7 +60,7 @@ function LeadsTable() {
       sort: params.get("sort") ?? "created_at",
       order: params.get("order") ?? "desc",
       page: Number.isFinite(pageParam) && pageParam > 0 ? Math.floor(pageParam) : 1,
-      pageSize: 25,
+      pageSize: Number(params.get("pageSize")) || 25,
     }),
     [params, pageParam],
   );
@@ -134,13 +134,22 @@ function LeadsTable() {
 
   const dateSelection =
     params.get("range") ?? (params.get("from") || params.get("to") ? "custom" : "all");
+  const dateInputValue = (value: string | null) => {
+    if (!value) return "";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "";
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  };
 
   const applyDateRange = (value: string) => {
     if (value === "all") {
       setParams({ range: undefined, from: undefined, to: undefined });
       return;
     }
-    if (value === "custom") return;
+    if (value === "custom") {
+      setParams({ range: "custom" });
+      return;
+    }
     const range = leadDateRange(value as LeadDateRangeKey);
     if (!range) return;
     setParams({ range: value, from: range.from, to: range.to });
@@ -157,6 +166,7 @@ function LeadsTable() {
       params.get("status") ||
       params.get("pipeline") ||
       params.get("confidence") ||
+      params.get("range") ||
       params.get("from") ||
       params.get("to"),
   );
@@ -212,10 +222,51 @@ function LeadsTable() {
             onChange={(e) => applyDateRange(e.target.value)}
           >
             <option value="all">Any date</option>
-            {dateSelection === "custom" ? <option value="custom">Custom range</option> : null}
+            <option value="custom">Custom range</option>
             {LEAD_DATE_RANGES.map((range) => (
               <option key={range.value} value={range.value}>
                 {range.label}
+              </option>
+            ))}
+          </Select>
+          {dateSelection === "custom" ? (
+            <>
+              <Input
+                type="date"
+                aria-label="From date"
+                className="w-36"
+                value={dateInputValue(params.get("from"))}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  const start = value ? new Date(`${value}T00:00:00`).toISOString() : undefined;
+                  setParams({ range: "custom", from: start });
+                }}
+              />
+              <Input
+                type="date"
+                aria-label="To date"
+                className="w-36"
+                value={dateInputValue(params.get("to"))}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  const end = value
+                    ? new Date(`${value}T23:59:59.999`).toISOString()
+                    : undefined;
+                  setParams({ range: "custom", to: end });
+                }}
+              />
+            </>
+          ) : null}
+          <Select
+            aria-label="Lead status"
+            className="w-40"
+            value={params.get("status") ?? ""}
+            onChange={(e) => setParam("status", e.target.value || undefined)}
+          >
+            <option value="">Any lead status</option>
+            {LEAD_STATUSES.map((status) => (
+              <option key={status} value={status}>
+                {status.replace(/_/g, " ")}
               </option>
             ))}
           </Select>
@@ -229,6 +280,18 @@ function LeadsTable() {
             {PIPELINE_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
+              </option>
+            ))}
+          </Select>
+          <Select
+            aria-label="Leads per page"
+            className="w-36"
+            value={String(filters.pageSize)}
+            onChange={(e) => setParams({ pageSize: e.target.value === "25" ? undefined : e.target.value })}
+          >
+            {[25, 50, 100].map((size) => (
+              <option key={size} value={size}>
+                {size} per page
               </option>
             ))}
           </Select>
@@ -397,7 +460,7 @@ function LeadsTable() {
               {rows.map((lead) => (
                 <Tr
                   key={lead.id}
-                  onClick={() => router.push(`/leads/${lead.id}`)}
+                  onClick={() => router.push(leadHref(lead.id, pathname, params.toString()))}
                   className={cn(
                     "group cursor-pointer transition hover:bg-surface-2/60",
                     // Selection here means "about to be removed", so the accent
@@ -417,7 +480,7 @@ function LeadsTable() {
                   </Td>
                   <Td className="max-w-sm">
                     <Link
-                      href={`/leads/${lead.id}`}
+                      href={leadHref(lead.id, pathname, params.toString())}
                       className="font-medium text-ink hover:text-brand focus-ring"
                       onClick={(event) => event.stopPropagation()}
                     >
@@ -482,6 +545,12 @@ function LeadsTable() {
       />
     </div>
   );
+}
+
+function leadHref(id: string, pathname: string, query: string) {
+  const returnTo = query ? `${pathname}?${query}` : pathname;
+  const search = new URLSearchParams({ returnTo });
+  return `/leads/${id}?${search.toString()}`;
 }
 
 function Pager({

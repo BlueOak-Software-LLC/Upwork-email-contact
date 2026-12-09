@@ -3,7 +3,7 @@ import { timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { withApi } from "@/server/http/handler";
 import { ok } from "@/server/http/responses";
-import { requireApiKey } from "@/server/http/auth";
+import { isPlatformAdmin, requireApiKey } from "@/server/http/auth";
 import { ApiError, parseOrThrow } from "@/server/http/errors";
 import { getServerEnv } from "@/lib/env";
 import { logger } from "@/lib/logger";
@@ -35,7 +35,12 @@ const bodySchema = z
  */
 export const POST = withApi(async (request: NextRequest) => {
   const byScheduler = schedulerCaller(request);
-  if (!byScheduler) await requireApiKey(request);
+  if (!byScheduler) {
+    const auth = await requireApiKey(request);
+    if (auth.kind !== "service" && !(auth.kind === "user" && (await isPlatformAdmin(auth.email)))) {
+      throw ApiError.forbidden("Only a platform administrator can purge tracking data.");
+    }
+  }
 
   // A scheduler sends no body; a dashboard caller may override the window.
   let days = getServerEnv().TRACKING_RETENTION_DAYS;

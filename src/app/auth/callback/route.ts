@@ -5,7 +5,23 @@ import { createClient } from "@/lib/supabase/server";
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
+  const tokenHash = searchParams.get("token_hash");
+  const type = searchParams.get("type");
   const next = safeNext(searchParams.get("next"), origin);
+
+  if (
+    tokenHash &&
+    (type === "invite" || type === "recovery")
+  ) {
+    const supabase = await createClient();
+    const { error } = await supabase.auth.verifyOtp({
+      token_hash: tokenHash,
+      type,
+    });
+    if (!error) {
+      return NextResponse.redirect(safeNext("/accept-invite", origin));
+    }
+  }
 
   if (code) {
     const supabase = await createClient();

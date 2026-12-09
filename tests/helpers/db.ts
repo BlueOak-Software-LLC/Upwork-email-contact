@@ -26,7 +26,7 @@ const MIGRATIONS = [
   "0009_chatgpt_completion_claim.sql",
   "0010_sender_profile.sql",
   "0011_retire_ai_settings.sql",
-  "0012_sender_company_name.sql",
+  "0014_private_accounts.sql",
 ];
 
 const PREAMBLE = `
@@ -34,6 +34,13 @@ const PREAMBLE = `
   create role authenticated;
   create role service_role bypassrls;
   create schema auth;
+  create table auth.users (
+    id uuid primary key default gen_random_uuid(),
+    email text,
+    created_at timestamptz not null default now()
+  );
+  create function auth.uid() returns uuid language sql as
+    $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   create function auth.role() returns text language sql as
     $$ select current_setting('request.jwt.claim.role', true) $$;
   create function auth.jwt() returns jsonb language sql as

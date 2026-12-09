@@ -1,6 +1,6 @@
 import "server-only";
 
-import { getAdminClient } from "@/lib/supabase/admin";
+import { getDatabaseClient } from "@/lib/supabase/admin";
 import { logger } from "@/lib/logger";
 import { deleteLeadPdfFiles } from "@/server/services/pdf.service";
 import { leadsRepo } from "@/server/db/leads.repo";
@@ -44,7 +44,7 @@ export interface LeadRemovalReport {
 }
 
 export async function removeLeads(ids: string[]): Promise<LeadRemovalReport> {
-  const supabase = getAdminClient();
+  const supabase = await getDatabaseClient();
   const report: LeadRemovalReport = {
     removed: [],
     missing: [],
