@@ -1,8 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { useLead, useUpdateLead, type LeadDetailDto } from "@/lib/api/outreach-hooks";
+import { useEffect, useState } from "react";
+import {
+  useLead,
+  useMarkLeadRead,
+  useUpdateLead,
+  type LeadDetailDto,
+} from "@/lib/api/outreach-hooks";
 import { LeadWorkspace } from "./lead-workspace";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -34,6 +39,11 @@ export function LeadConsole({
   returnTo?: string;
 }) {
   const query = useLead(leadId, initial);
+  const { mutate: markRead } = useMarkLeadRead(leadId);
+  useEffect(() => {
+    markRead();
+  }, [leadId, markRead]);
+
   const detail = query.data ?? initial;
   const { lead } = detail;
 

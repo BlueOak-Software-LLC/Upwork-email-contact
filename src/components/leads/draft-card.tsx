@@ -2,7 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useEditDraft, useSendDraft, useSenderAccounts } from "@/lib/api/outreach-hooks";
+import {
+  useEditDraft,
+  useRenderPdf,
+  useSendDraft,
+  useSenderAccounts,
+} from "@/lib/api/outreach-hooks";
 import { useChatGptSession } from "@/components/chatgpt/session-provider";
 import { summarizeDraftActivity, useDraftActivity } from "@/lib/api/tracking-hooks";
 import type { EmailDraftRow, LeadContactRow } from "@/types/lead";
@@ -40,6 +45,7 @@ export function DraftCard({
 }) {
   const send = useSendDraft(leadId);
   const edit = useEditDraft(leadId);
+  const manualPdf = useRenderPdf(leadId);
   const accounts = useSenderAccounts();
   const toast = useToast();
   const { enqueue, jobs } = useChatGptSession();
@@ -61,6 +67,7 @@ export function DraftCard({
   const [toEmail, setToEmail] = useState(draft.to_email);
   const [cc, setCc] = useState((draft.cc ?? []).join(", "));
   const [senderAccountId, setSenderAccountId] = useState(draft.sender_account_id ?? "");
+  const [attachmentFilename, setAttachmentFilename] = useState("proposal.pdf");
   // A follow-up continues the thread; do not re-attach the same proposal PDF
   // unless the sender explicitly asks for it.
   const [attachPdf, setAttachPdf] = useState(draft.purpose !== "follow_up");
@@ -171,6 +178,18 @@ export function DraftCard({
             {draft.proposal_id ? (
               <Button size="sm" variant="ghost" onClick={() => setPdfOpen(true)}>
                 Preview PDF
+              </Button>
+            ) : null}
+            {!sent && !cancelled ? (
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={!toEmail.trim()}
+                onClick={() =>
+                  window.location.assign(buildMailtoUrl(toEmail, cc, subject, body))
+                }
+              >
+                Open draft
               </Button>
             ) : null}
             {sent && draft.proposal_id ? (
@@ -330,15 +349,59 @@ export function DraftCard({
           </div>
 
           {!sent && !cancelled ? (
-            <label className="flex items-center gap-2 text-xs text-muted">
-              <input
-                type="checkbox"
-                checked={attachPdf}
-                onChange={(e) => setAttachPdf(e.target.checked)}
-                className="accent-brand"
-              />
-              Compile the PDF from the reviewed PPD and attach it on send
-            </label>
+            <>
+              <label className="flex items-center gap-2 text-xs text-muted">
+                <input
+                  type="checkbox"
+                  checked={attachPdf}
+                  onChange={(e) => setAttachPdf(e.target.checked)}
+                  className="accent-brand"
+                />
+                Compile the PDF from the reviewed PPD and attach it on send
+              </label>
+              {draft.proposal_id ? (
+                <div className="flex flex-wrap items-end gap-2 rounded-lg border border-line bg-canvas p-3">
+                  <Field
+                    label="Filename for manual attachment"
+                    hint="Download it here, then attach it in your email app. You can rename it there too."
+                  >
+                    <Input
+                      value={attachmentFilename}
+                      onChange={(event) => setAttachmentFilename(event.target.value)}
+                      aria-label="Filename for manual attachment"
+                      className="w-64"
+                    />
+                  </Field>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    loading={manualPdf.isPending}
+                    disabled={!attachmentFilename.trim()}
+                    onClick={async () => {
+                      try {
+                        const file = await manualPdf.mutateAsync({
+                          proposalId: draft.proposal_id ?? undefined,
+                          download: true,
+                          filename: attachmentFilename.trim(),
+                        });
+                        const url = URL.createObjectURL(file.blob);
+                        const anchor = document.createElement("a");
+                        anchor.href = url;
+                        anchor.download = file.filename ?? attachmentFilename.trim();
+                        document.body.append(anchor);
+                        anchor.click();
+                        anchor.remove();
+                        window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
+                      } catch {
+                        // The render hook reports the failure.
+                      }
+                    }}
+                  >
+                    Download PDF to attach manually
+                  </Button>
+                </div>
+              ) : null}
+            </>
           ) : null}
         </div>
       )}
@@ -382,4 +445,17 @@ export function DraftCard({
       />
     </section>
   );
+}
+
+function buildMailtoUrl(to: string, cc: string, subject: string, body: string) {
+  const params = [
+    ...(cc.trim()
+      ? [["cc", cc.split(",").map((address) => address.trim()).filter(Boolean).join(",")] as const]
+      : []),
+    ["subject", subject] as const,
+    ["body", body] as const,
+  ];
+  return `mailto:${encodeURIComponent(to.trim())}?${params
+    .map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
+    .join("&")}`;
 }

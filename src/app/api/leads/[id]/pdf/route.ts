@@ -30,6 +30,7 @@ const flag = (fallback = false) =>
 const querySchema = z.object({
   proposalId: z.string().uuid().optional(),
   contactId: z.string().uuid().optional(),
+  filename: z.string().trim().min(1).max(120).optional(),
   download: flag(),
   render: flag(),
   url: flag(),
@@ -79,7 +80,7 @@ export const GET = withApi<Ctx>(async (request: NextRequest, { params }) => {
       pdf_generated_at: new Date().toISOString(),
     });
     if (rendered.bytes) {
-      return pdfResponse(rendered.bytes, proposal.version, query.download);
+      return pdfResponse(rendered.bytes, proposal.version, query.download, query.filename);
     }
   }
 
@@ -89,7 +90,7 @@ export const GET = withApi<Ctx>(async (request: NextRequest, { params }) => {
       `No stored PDF for this proposal (${proposal.pdf_status}). Retry with ?render=true`,
     );
   }
-  return pdfResponse(loaded.bytes, proposal.version, query.download);
+  return pdfResponse(loaded.bytes, proposal.version, query.download, query.filename);
 });
 
 function pickProposal(
@@ -103,13 +104,29 @@ function pickProposal(
   return scoped[0] ?? null; // listings come newest-first
 }
 
-function pdfResponse(bytes: Uint8Array, version: number, download: boolean) {
+function pdfResponse(
+  bytes: Uint8Array,
+  version: number,
+  download: boolean,
+  requestedFilename?: string,
+) {
+  const filename = safePdfFilename(requestedFilename, version);
   return new Response(bytes as unknown as BodyInit, {
     status: 200,
     headers: {
       "content-type": "application/pdf",
-      "content-disposition": `${download ? "attachment" : "inline"}; filename="proposal-v${version}.pdf"`,
+      "content-disposition": `${download ? "attachment" : "inline"}; filename="${filename}"`,
       "cache-control": "private, max-age=60",
     },
   });
+}
+
+function safePdfFilename(requested: string | undefined, version: number) {
+  const fallback = `proposal-v${version}`;
+  const base = (requested ?? fallback)
+    .replace(/[^a-zA-Z0-9._ -]/g, "")
+    .replace(/^[. ]+|[. ]+$/g, "")
+    .replace(/\.pdf$/i, "")
+    .slice(0, 100);
+  return `${base || fallback}.pdf`;
 }

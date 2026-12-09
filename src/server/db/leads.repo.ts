@@ -35,7 +35,7 @@ function explainMatch(
 }
 
 export const LEAD_COLUMNS =
-  "id,dedupe_key,job_id,job_title,job_url,job_location,industry,company_mentioned,client_name,client_location,job_description,overall_confidence,status,error,received_at,created_at,updated_at";
+  "id,dedupe_key,job_id,job_title,job_url,job_location,industry,company_mentioned,client_name,client_location,job_description,overall_confidence,status,error,received_at,created_at,updated_at,read_at";
 
 export const LEAD_CONTACT_COLUMNS =
   "id,lead_id,list_type,name,role,company,contact_type,channel,contact_value,normalized_value,confidence,rationale,source_url,is_email,is_primary,created_at";
@@ -609,6 +609,21 @@ export const leadsRepo = {
     if (error) throw ApiError.upstream(`Failed to load lead: ${error.message}`);
     if (!data) throw ApiError.notFound(`Lead ${id} not found`);
     return data as LeadRow;
+  },
+
+  async markRead(id: string): Promise<string> {
+    const supabase = await getDatabaseClient();
+    const { data, error } = await supabase
+      .from("leads")
+      .update({ read_at: new Date().toISOString() })
+      .eq("id", id)
+      .is("read_at", null)
+      .select("read_at")
+      .maybeSingle();
+
+    if (error) throw ApiError.upstream(`Failed to mark lead as read: ${error.message}`);
+    if (data?.read_at) return data.read_at;
+    return (await this.byId(id)).read_at ?? new Date().toISOString();
   },
 
   async contacts(leadId: string): Promise<LeadContactRow[]> {

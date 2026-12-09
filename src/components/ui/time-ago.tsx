@@ -12,10 +12,12 @@ export function TimeAgo({
   value,
   className,
   withSuffix = true,
+  dateIfNotToday = false,
 }: {
   value: string | Date | null | undefined;
   className?: string;
   withSuffix?: boolean;
+  dateIfNotToday?: boolean;
 }) {
   const [, setTick] = useState(0);
 
@@ -27,10 +29,20 @@ export function TimeAgo({
   if (!value) return <span className={cn("text-muted", className)}>—</span>;
 
   const absolute = formatAbsolute(value);
+  const date = new Date(value);
+  const now = new Date();
+  const isToday =
+    date.getFullYear() === now.getFullYear() &&
+    date.getMonth() === now.getMonth() &&
+    date.getDate() === now.getDate();
+  const display =
+    dateIfNotToday && !isToday
+      ? new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(date)
+      : relative(date, withSuffix);
 
   return (
-    <time dateTime={new Date(value).toISOString()} title={absolute} className={className}>
-      {relative(new Date(value), withSuffix)}
+    <time dateTime={date.toISOString()} title={absolute} className={className}>
+      {display}
     </time>
   );
 }

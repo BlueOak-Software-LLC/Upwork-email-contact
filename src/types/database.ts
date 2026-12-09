@@ -501,6 +501,7 @@ export interface Database {
           received_at: string;
           created_at: string;
           updated_at: string;
+          read_at: string | null;
           search: string | null;
         };
         Insert: {
@@ -524,6 +525,7 @@ export interface Database {
           received_at?: string;
           created_at?: string;
           updated_at?: string;
+          read_at?: string | null;
         };
         Update: {
           id?: string;
@@ -546,6 +548,7 @@ export interface Database {
           received_at?: string;
           created_at?: string;
           updated_at?: string;
+          read_at?: string | null;
         };
         Relationships: [];
       };
@@ -874,6 +877,7 @@ export interface Database {
           contact_count: number | null;
           proposal_count: number | null;
           draft_count: number | null;
+          read_at: string | null;
         };
         Relationships: [];
       };

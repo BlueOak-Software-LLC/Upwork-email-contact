@@ -118,6 +118,24 @@ describe("0007 lead_list", () => {
     expect(docs[0]!.total).toBe(1);
   });
 
+  it("exposes unread state in the lead list until a lead is opened", async () => {
+    const id = await lead("Unread");
+    const unread = await asService<{ read_at: string | null }>(
+      db,
+      "select read_at from public.lead_list where id = $1",
+      [id],
+    );
+    expect(unread.rows[0]!.read_at).toBeNull();
+
+    await asService(db, "update public.leads set read_at = now() where id = $1", [id]);
+    const read = await asService<{ read_at: string | null }>(
+      db,
+      "select read_at from public.lead_list where id = $1",
+      [id],
+    );
+    expect(read.rows[0]!.read_at).toBeTruthy();
+  });
+
   it("is readable by the service role and closed to anon", async () => {
     const { rows } = await asService<{ n: number }>(
       db,

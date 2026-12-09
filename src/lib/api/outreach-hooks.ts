@@ -58,6 +58,22 @@ export function useLeadCache(leadId: string) {
   return (detail: LeadDetailDto) => qc.setQueryData(leadKey(leadId), detail);
 }
 
+export function useMarkLeadRead(leadId: string) {
+  const qc = useQueryClient();
+  const toast = useToast();
+  return useMutation({
+    mutationFn: async () =>
+      (await apiFetch<{ read_at: string }>(`/api/leads/${leadId}/read`, { method: "POST" })).data,
+    onSuccess: ({ read_at }) => {
+      qc.setQueryData<LeadDetailDto>(leadKey(leadId), (current) =>
+        current ? { ...current, lead: { ...current.lead, read_at } } : current,
+      );
+      qc.invalidateQueries({ queryKey: ["leads"] });
+    },
+    onError: (error) => toast.error("Could not mark lead as read", errorMessage(error)),
+  });
+}
+
 /**
  * Render the PDF server-side from the reviewed PPD and keep it in memory only
  * long enough to show or download it. Fetched as a blob because the route is
@@ -70,15 +86,18 @@ export function useRenderPdf(leadId: string) {
     mutationFn: ({
       proposalId,
       download,
+      filename,
     }: {
       proposalId?: string;
       download?: boolean;
+      filename?: string;
       attachToDraftId?: string | null;
     }) =>
       apiFetchBlob(`/api/leads/${leadId}/pdf`, {
         proposalId,
         render: true,
         ...(download ? { download: true } : {}),
+        ...(filename ? { filename } : {}),
       }),
     onSuccess: (result) => {
       qc.invalidateQueries({ queryKey: leadKey(leadId) });

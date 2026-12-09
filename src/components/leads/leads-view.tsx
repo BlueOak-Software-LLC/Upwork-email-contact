@@ -463,6 +463,8 @@ function LeadsTable() {
                   onClick={() => router.push(leadHref(lead.id, pathname, params.toString()))}
                   className={cn(
                     "group cursor-pointer transition hover:bg-surface-2/60",
+                    lead.read_at === null &&
+                      "bg-brand/5 shadow-[inset_3px_0_0_var(--color-brand)]",
                     // Selection here means "about to be removed", so the accent
                     // matches the toolbar instead of the success colour.
                     selected.has(lead.id) &&
@@ -481,9 +483,21 @@ function LeadsTable() {
                   <Td className="max-w-sm">
                     <Link
                       href={leadHref(lead.id, pathname, params.toString())}
-                      className="font-medium text-ink hover:text-brand focus-ring"
+                      className={cn(
+                        "font-medium text-ink hover:text-brand focus-ring",
+                        lead.read_at === null && "font-semibold",
+                      )}
                       onClick={(event) => event.stopPropagation()}
                     >
+                      {lead.read_at === null ? (
+                        <>
+                          <span
+                            aria-hidden="true"
+                            className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-brand align-middle"
+                          />
+                          <span className="sr-only">Unread: </span>
+                        </>
+                      ) : null}
                       {truncate(lead.job_title ?? "[untitled job]", 68)}
                     </Link>
                     <div className="truncate text-xs text-faint">
@@ -512,7 +526,7 @@ function LeadsTable() {
                     <StatusBadge status={lead.status} />
                   </Td>
                   <Td className="whitespace-nowrap text-xs text-muted">
-                    <TimeAgo value={lead.created_at} />
+                    <TimeAgo value={lead.created_at} dateIfNotToday />
                   </Td>
                   <Td className="w-10 text-right">
                     <Button
