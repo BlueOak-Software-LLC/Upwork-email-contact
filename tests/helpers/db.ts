@@ -28,6 +28,7 @@ const MIGRATIONS = [
   "0011_retire_ai_settings.sql",
   "0014_private_accounts.sql",
   "0015_lead_read_state.sql",
+  "0016_remove_ppd.sql",
 ];
 
 const PREAMBLE = `

@@ -17,7 +17,7 @@ export const logProvider: EmailProvider = {
       to: message.to,
       cc: message.cc,
       subject: message.subject,
-      bytes: message.text.length + (message.html?.length ?? 0),
+      bytes: message.text.length,
     });
     return { provider: "log", providerMessageId: id };
   },
@@ -38,7 +38,6 @@ export const resendProvider: EmailProvider = {
       ...(message.replyTo ? { replyTo: message.replyTo } : {}),
       subject: message.subject,
       text: message.text,
-      ...(message.html ? { html: message.html } : {}),
       headers: message.headers,
     });
 
@@ -76,7 +75,6 @@ export const smtpProvider: EmailProvider = {
       ...(env.EMAIL_REPLY_TO ? { replyTo: env.EMAIL_REPLY_TO } : {}),
       subject: message.subject,
       text: message.text,
-      ...(message.html ? { html: message.html } : {}),
       headers: message.headers,
     });
 

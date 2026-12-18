@@ -2,6 +2,7 @@ import type { PromptTemplateDto } from "@/server/db/prompt-templates.repo";
 import { promptTemplatesRepo } from "@/server/db/prompt-templates.repo";
 import {
   DEFAULT_PROMPTS,
+  hasPpdPromptData,
   PROMPT_KEYS,
   type PromptKey,
 } from "./proposal.prompt";
@@ -23,6 +24,9 @@ export async function resolvePrompt(key: PromptKey): Promise<ResolvedPrompt> {
   const fallback = DEFAULT_PROMPTS[key];
   const row = await promptTemplatesRepo.get(key);
   if (!row) return { ...fallback, isDefault: true, updatedAt: null };
+  if (hasPpdPromptData(row.system_text, row.user_template)) {
+    return { ...fallback, isDefault: true, updatedAt: null };
+  }
   return {
     key,
     label: row.label || fallback.label,

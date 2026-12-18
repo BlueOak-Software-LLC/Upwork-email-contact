@@ -12,10 +12,10 @@ export function brandConfig() {
   const env = getServerEnv();
   const from = parseFrom(env.EMAIL_FROM);
   // This value may label the linked company website in an email signature;
-  // PPD identity is still derived from the sender profile's person fields.
+  // Identity is still derived from the sender profile's person fields.
   const company = env.PROPOSAL_COMPANY;
   // Only the explicit name is safe here: an EMAIL_FROM display name can be a
-  // company, and the PPD must never print one.
+  // company, and the email signature must never print one.
   const preparedBy = env.PROPOSAL_PREPARED_BY || "";
   const title = env.PROPOSAL_TITLE;
   return {
@@ -23,7 +23,7 @@ export function brandConfig() {
     website: env.PROPOSAL_WEBSITE,
     preparedBy,
     title,
-    /** What the PDF and the document print: "Luan Le · Senior Software Engineer". */
+    /** What the email signature prints: "Luan Le · Senior Software Engineer". */
     preparedLine: [preparedBy, title].filter(Boolean).join(" · "),
     senderEmail: from.email || env.EMAIL_FROM,
     phone: "",
@@ -50,12 +50,7 @@ function signatureLines(brand: {
   title: string;
   company: string;
 }): string[] {
-  return emailSignatureLines({
-    name: brand.preparedBy,
-    role: brand.title,
-    company: brand.company,
-    website: brand.website,
-  });
+  return emailSignatureLines({ name: brand.preparedBy });
 }
 
 /** `"Luan Le" <luan@example.com>` → { email, local, domain }. */
@@ -70,16 +65,3 @@ function parseFrom(value: string) {
   };
 }
 
-
-export function pdfConfig() {
-  const env = getServerEnv();
-  return {
-    provider: env.PDF_PROVIDER,
-    /**
-     * Reference copy of one compiled document (import it into the PDFme
-     * Designer to re-style). Runtime templates are generated per proposal by
-     * `lib/pdfme/compiler.ts`.
-     */
-    templatePath: env.PDFME_TEMPLATE_PATH,
-  };
-}

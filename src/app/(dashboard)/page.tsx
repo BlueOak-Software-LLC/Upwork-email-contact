@@ -143,7 +143,7 @@ export default async function OverviewPage({
               : undefined
           }
           tone={tracking7 && tracking7.uniqueClickers > 0 ? "good" : "default"}
-          hint="Links rewritten to /c/<token>; the proposal PDF is never rewritten"
+          hint="Clicks on links from earlier sends; new emails contain no links"
         />
 
         <MetricCard
@@ -367,50 +367,14 @@ type Queue = Awaited<ReturnType<typeof leadsRepo.queue>>;
 function AttentionQueue({ queue }: { queue: Queue }) {
   const groups = [
     {
-      key: "review",
-      title: "Documents waiting for review",
-      tone: "brand" as const,
-      hint: "Open the lead, edit or accept the PPD, then save it as reviewed.",
-      rows: queue.awaitingReview.map((row) => ({
-        leadId: row.leadId,
-        label: row.title,
-        meta: `PPD v${row.version} · generated ${relative(row.createdAt)}`,
-        href: `/leads/${row.leadId}`,
-      })),
-    },
-    {
-      key: "email",
-      title: "Reviewed, no email yet",
-      tone: "warn" as const,
-      hint: "The document is approved — write the email from it (step 3).",
-      rows: queue.reviewedAwaitingEmail.map((row) => ({
-        leadId: row.leadId,
-        label: row.title,
-        meta: `reviewed PPD v${row.version}`,
-        href: `/leads/${row.leadId}`,
-      })),
-    },
-    {
       key: "send",
-      title: "Drafts ready to send",
-      tone: "neutral" as const,
-      hint: "Sending compiles the PDF from the reviewed document and attaches it.",
+      title: "Emails ready to send",
+      tone: "brand" as const,
+      hint: "Read the email, edit it if needed, then click send. Follow-ups go out on their own.",
       rows: queue.draftsToSend.map((row) => ({
         leadId: row.leadId,
         label: row.title,
         meta: `to ${row.to} · ${row.subject}`,
-        href: `/leads/${row.leadId}`,
-      })),
-    },
-    {
-      key: "pdf",
-      title: "PDFs marked stale after an edit",
-      tone: "neutral" as const,
-      hint: "Preview to re-render now, or let the send do it.",
-      rows: queue.pdfsAwaitingRender.map((row) => ({
-        leadId: row.leadId,
-        label: row.title,
-        meta: `v${row.version} · pdf pending`,
         href: `/leads/${row.leadId}`,
       })),
     },
@@ -420,8 +384,7 @@ function AttentionQueue({ queue }: { queue: Queue }) {
   if (live.length === 0) {
     return (
       <div className="card px-5 py-4 text-sm text-muted">
-        Nothing is waiting on you — every generated document is reviewed and no draft is sitting
-        unsent. New payloads appear here automatically.
+        Nothing is waiting on you — no email is sitting unsent. New drafts appear here automatically.
       </div>
     );
   }

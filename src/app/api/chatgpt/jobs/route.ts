@@ -37,15 +37,7 @@ export const POST = withApi(async (request) => {
     createdBy,
   });
 
-  if (result.reused) {
-    return ok({
-      job: null,
-      reused: true,
-      proposal: result.proposal,
-      message: "An existing PPD for this recipient was reused.",
-    });
-  }
-  return created({ job: result.dto, reused: false });
+  return created({ job: result.dto });
 });
 
 /** GET /api/chatgpt/jobs?leadId=… — the drawer transcript for one lead. */

@@ -644,13 +644,13 @@ function PipelineChips({ lead }: { lead: LeadSummary }) {
     { key: "channel", on: (lead.contact_count ?? 0) > 0, label: `${lead.contact_count ?? 0} channel(s) found` },
     {
       key: "doc",
-      // Only the count tells the truth now that ingest no longer writes a
-      // document: `status` reaches `enriched` as soon as a contact exists.
+      // Only the count tells the truth now that ingest no longer writes an
+      // email: `status` reaches `enriched` as soon as a contact exists.
       on: (lead.proposal_count ?? 0) > 0,
       label:
         (lead.proposal_count ?? 0) > 0
-          ? `${lead.proposal_count} document version(s) written`
-          : "no document yet — open the lead and click Generate PPD",
+          ? `${lead.proposal_count} email version(s) written`
+          : "no email yet — open the lead and generate a draft",
     },
     { key: "sent", on: lead.status === "sent", label: "email delivered" },
   ];

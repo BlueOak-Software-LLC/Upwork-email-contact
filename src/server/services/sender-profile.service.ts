@@ -8,7 +8,7 @@ import type { ProposalBrand } from "@/server/services/prompts/proposal.prompt";
 import { emailSignatureLines } from "@/lib/email-signature";
 
 /**
- * The identity stamped onto a PPD, the PDF header and every email sign-off.
+ * The identity stamped onto every email sign-off.
  *
  * It comes from a `sender_accounts` row (Settings → Senders & profile), not
  * from a model and not from a company env var. A proposal is written by a
@@ -29,13 +29,7 @@ export function brandFromSender(account: SenderAccountDto | null): ProposalBrand
   const location = account?.location?.trim() || "";
   const experience = account?.experience_summary?.trim() || "";
   const skills = account?.skills?.trim() || "";
-  const signature = emailSignatureLines({
-    name: preparedBy,
-    role: title,
-    company,
-    website,
-    whatsapp,
-  });
+  const signature = emailSignatureLines({ name: preparedBy });
 
   return {
     company,

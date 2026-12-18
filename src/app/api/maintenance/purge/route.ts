@@ -1,5 +1,4 @@
 import type { NextRequest } from "next/server";
-import { timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { withApi } from "@/server/http/handler";
 import { ok } from "@/server/http/responses";
@@ -8,6 +7,7 @@ import { ApiError, parseOrThrow } from "@/server/http/errors";
 import { getServerEnv } from "@/lib/env";
 import { logger } from "@/lib/logger";
 import { trackingRepo } from "@/server/db/tracking.repo";
+import { schedulerCaller } from "@/server/http/scheduler-auth";
 
 export const dynamic = "force-dynamic";
 
@@ -58,22 +58,6 @@ export const POST = withApi(async (request: NextRequest) => {
 
   return ok({ removed, before, days });
 });
-
-function schedulerCaller(request: NextRequest): boolean {
-  if (request.headers.get("x-vercel-cron") === "1") return true;
-  const secret = getServerEnv().CRON_SECRET;
-  if (!secret) return false;
-  const header = request.headers.get("authorization") ?? "";
-  const bearer = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
-  return bearer.length > 0 && secretsEqual(bearer, secret);
-}
-
-function secretsEqual(left: string, right: string): boolean {
-  const a = Buffer.from(left);
-  const b = Buffer.from(right);
-  if (a.length !== b.length) return false;
-  return timingSafeEqual(a, b);
-}
 
 function safeJson(raw: string): unknown {
   try {

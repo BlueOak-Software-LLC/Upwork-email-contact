@@ -49,7 +49,7 @@ export function ManualDraftCard({
         <span>
           <span className="text-sm font-medium">Write the email yourself</span>
           <span className="mt-0.5 block text-xs text-muted">
-            No model call. Attaches the reviewed PPD as a PDF on send, like any other draft.
+            No model call. Plain text, sent like any other draft.
           </span>
         </span>
         <span className="text-xs text-muted">{open ? "hide" : "open"}</span>

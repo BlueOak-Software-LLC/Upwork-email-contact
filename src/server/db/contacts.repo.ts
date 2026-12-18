@@ -114,6 +114,22 @@ export const contactsRepo = {
     if (!count) throw ApiError.notFound(`Contact ${id} not found`);
   },
 
+  /**
+   * `replied` or `archived` if any contact with this address says to stop
+   * following up; null otherwise. Used to cancel queued follow-ups.
+   */
+  async stopStatusByEmail(email: string): Promise<ContactStatus | null> {
+    const supabase = await getDatabaseClient();
+    const { data, error } = await supabase
+      .from("contacts")
+      .select("status")
+      .eq("email", email.trim().toLowerCase())
+      .in("status", ["replied", "archived"])
+      .limit(1);
+    if (error) throw ApiError.upstream(`Failed to check contact status: ${error.message}`);
+    return (data?.[0]?.status as ContactStatus | undefined) ?? null;
+  },
+
   /** Called after a successful send so the dashboard funnel stays accurate. */
   async markContacted(id: string, status: ContactStatus = "contacted") {
     const supabase = await getDatabaseClient();

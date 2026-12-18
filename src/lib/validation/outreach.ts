@@ -83,21 +83,8 @@ const ccList = z
   .max(10)
   .transform((values) => [...new Set(values)]);
 
-/** Step 1 — the PPD document only. No email, no PDF. */
-export const generateProposalSchema = z.object({
-  /** Which contact to write for; defaults to the lead's primary email. */
-  contactId: z.string().uuid().optional(),
-  /**
-   * Write the document for an address that is not in the payload. Stored as a
-   * manual `lead_contacts` row so the audit trail explains where it came from.
-   */
-  toEmail: recipientEmail.optional(),
-  regenerate: z.boolean().default(true),
-});
-
-/** Step 2 — the outreach email for a reviewed PPD, plus the draft it opens. */
 export const generateEmailSchema = z.object({
-  /** Proposal to write the email for; defaults to the newest on the lead. */
+  /** Email container to write into; defaults to the one for this recipient. */
   proposalId: z.string().uuid().optional(),
   contactId: z.string().uuid().optional(),
   /** Send-to address; may be a custom one (creates a manual contact). */
@@ -111,14 +98,12 @@ export const generateEmailSchema = z.object({
 /** The app → ChatGPT-session job. No model API is called. */
 export const createChatGptJobSchema = z.object({
   leadId: z.string().uuid(),
-  kind: z.enum(["ppd_document", "email_draft", "follow_up"]),
+  kind: z.literal("email_draft").default("email_draft"),
   proposalId: z.string().uuid().nullish(),
   contactId: z.string().uuid().nullish(),
   toEmail: recipientEmail.nullish(),
   cc: ccList.nullish(),
   senderAccountId: z.string().uuid().nullish(),
-  regenerate: z.boolean().optional(),
-  previousDraftId: z.string().uuid().nullish(),
 });
 
 export const completeChatGptJobSchema = z.object({
@@ -193,21 +178,13 @@ export const editDraftSchema = z
 
 export const sendDraftSchema = z.object({
   senderAccountId: z.string().uuid().optional(),
-  /**
-   * true (default) → the proposal PDF is compiled and attached right before the
-   * send, and a render failure blocks the send. false → send the text only.
-   */
-  attachPdf: z.boolean().default(true),
 });
 
-/** Save a human-edited PPD (and/or email copy) back onto the proposal. */
+/** Save a human-edited email copy back onto the proposal. */
 export const editProposalSchema = z
   .object({
-    ppd: z.unknown().optional(),
     emailSubject: z.string().trim().min(1).max(300).optional(),
     emailContent: z.string().trim().min(1).max(50_000).optional(),
-    /** Explicit review marker; sending a `ppd` sets it automatically. */
-    reviewed: z.boolean().optional(),
   })
   .refine((v) => Object.keys(v).length > 0, { message: "No fields to update" });
 
@@ -222,7 +199,7 @@ export const manualDraftSchema = z.object({
 });
 
 export const savePromptSchema = z.object({
-  key: z.enum(["ppd_document", "email_draft", "follow_up"]),
+  key: z.literal("email_draft"),
   label: z.string().trim().max(80).optional(),
   systemText: z.string().trim().min(10).max(20_000),
   userTemplate: z.string().trim().min(10).max(60_000),
@@ -248,7 +225,6 @@ export type ListLeadsQuery = z.infer<typeof listLeadsQuerySchema>;
 export type CreateSenderAccountInput = z.infer<typeof createSenderAccountSchema>;
 export type UpdateSenderAccountInput = z.infer<typeof updateSenderAccountSchema>;
 export type EditDraftInput = z.infer<typeof editDraftSchema>;
-export type GenerateProposalInput = z.infer<typeof generateProposalSchema>;
 export type GenerateEmailInput = z.infer<typeof generateEmailSchema>;
 export type EditProposalInput = z.infer<typeof editProposalSchema>;
 export type ManualDraftInput = z.infer<typeof manualDraftSchema>;

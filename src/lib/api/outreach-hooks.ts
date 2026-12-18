@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { apiFetch, apiFetchBlob } from "./client";
+import { apiFetch } from "./client";
 import { useToast } from "@/components/ui/toast";
 import { errorMessage } from "./errors";
 import type {
@@ -74,47 +74,6 @@ export function useMarkLeadRead(leadId: string) {
   });
 }
 
-/**
- * Render the PDF server-side from the reviewed PPD and keep it in memory only
- * long enough to show or download it. Fetched as a blob because the route is
- * header-authenticated, which a bare <iframe src> could not satisfy.
- */
-export function useRenderPdf(leadId: string) {
-  const qc = useQueryClient();
-  const toast = useToast();
-  return useMutation({
-    mutationFn: ({
-      proposalId,
-      download,
-      filename,
-    }: {
-      proposalId?: string;
-      download?: boolean;
-      filename?: string;
-      attachToDraftId?: string | null;
-    }) =>
-      apiFetchBlob(`/api/leads/${leadId}/pdf`, {
-        proposalId,
-        render: true,
-        ...(download ? { download: true } : {}),
-        ...(filename ? { filename } : {}),
-      }),
-    onSuccess: (result) => {
-      qc.invalidateQueries({ queryKey: leadKey(leadId) });
-      qc.invalidateQueries({ queryKey: ["leads"] });
-      toast.success(
-        "PDF compiled",
-        `${(result.blob.size / 1024).toFixed(0)} KB from the reviewed document${
-          result.filename ? ` · ${result.filename}` : ""
-        }`,
-      );
-    },
-    onError: (error) => {
-      toast.error("PDF could not be rendered", errorMessage(error));
-    },
-  });
-}
-
 export interface IngestResponse {
   lead: LeadRow;
   created: boolean;
@@ -137,8 +96,8 @@ export interface IngestResponse {
  * POST /api/leads — the same contract your scraper uses, so a payload can be
  * pasted straight into the dashboard for testing or recovery.
  *
- * Generation mode is a QUERY option (`?auto=true|false`) — it must never be
- * folded into the body, because the body is stored verbatim in
+ * Ingest options (`?auto`, `?regenerate`) are QUERY options — they must never
+ * be folded into the body, because the body is stored verbatim in
  * `leads.raw_payload`.
  */
 export function useIngestLead() {
@@ -263,87 +222,6 @@ export function useTestSenderAccount() {
     onError: (error) => toast.error("Test could not run", errorMessage(error)),
   });
 }
-
-
-
-/**
- * The review step: save an edited PPD back onto the proposal.
- *
- * The PATCH answer carries the refreshed lead in full, so the cache is replaced
- * straight from it — the read view, the step chips and the PDF badge change in
- * the same frame the save lands. No refetch, no manual refresh.
- */
-export function useSaveProposal(leadId: string) {
-  const qc = useQueryClient();
-  const toast = useToast();
-  return useMutation({
-    mutationFn: ({
-      proposalId,
-      patch,
-    }: {
-      proposalId: string;
-      patch: { ppd?: unknown; emailSubject?: string; emailContent?: string; reviewed?: boolean };
-      /** The document as it was before this edit — so a no-op save is visible. */
-      previousPpd?: unknown;
-    }) =>
-      apiFetch<{ proposal: ProposalRow; warnings: string[]; lead: LeadDetailDto }>(
-        `/api/proposals/${proposalId}`,
-        { method: "PATCH", body: patch },
-      ),
-    onSuccess: ({ data }, variables) => {
-      qc.setQueryData(leadKey(leadId), data.lead);
-      qc.invalidateQueries({ queryKey: ["leads"] });
-
-      const row =
-        data.lead?.proposals?.find((p) => p.id === variables.proposalId) ?? data.proposal;
-      const touchedText = variables.patch.ppd !== undefined;
-      const unchanged =
-        touchedText && JSON.stringify(variables.previousPpd ?? null) === JSON.stringify(row?.ppd ?? null);
-
-      if (unchanged) {
-        // The most confusing failure a reviewer can hit: the request succeeded,
-        // the sanitizer decided the edit was invalid, and the text snapped back.
-        toast.warn(
-          "Saved — but the stored document came back identical",
-          data.warnings[0] ??
-            "Everything you changed was rewritten by the server. Check the Edit document tab: a block may be empty or a section type unsupported.",
-        );
-      } else if (touchedText) {
-        toast.success(
-          `Document updated — ${wordCount(row?.ppd)} words`,
-          data.warnings[0] ?? "Marked reviewed. The PDF re-renders from this text on preview or send.",
-        );
-      } else {
-        toast.success(
-          "Marked reviewed",
-          data.warnings[0] ?? "The email step is unlocked; the PDF renders from this text at send time.",
-        );
-      }
-      for (const warning of data.warnings.slice(1)) toast.warn("Saved with a warning", warning);
-    },
-    onError: (error) => toast.error("Could not save the document", errorMessage(error)),
-  });
-}
-
-/** Rough visible-word count of a stored PPD, for the save confirmation. */
-function wordCount(ppd: unknown): number {
-  const sections = (ppd as { sections?: Array<{ blocks?: Array<Record<string, unknown>> }> })?.sections;
-  if (!Array.isArray(sections)) return 0;
-  const words: string[] = [];
-  for (const section of sections) {
-    for (const block of section.blocks ?? []) {
-      if (Array.isArray(block.items)) {
-        for (const item of block.items) {
-          words.push(typeof item === "string" ? item : JSON.stringify(item));
-        }
-      }
-      if (typeof block.text === "string") words.push(block.text);
-      if (Array.isArray(block.rows)) words.push(JSON.stringify(block.rows));
-    }
-  }
-  return words.join(" ").split(/\s+/).filter(Boolean).length;
-}
-
 /** A hand-written draft to any address, no ChatGPT job. */
 export function useCreateManualDraft(leadId: string) {
   const qc = useQueryClient();
@@ -372,7 +250,7 @@ export function useCreateManualDraft(leadId: string) {
 }
 
 export interface PromptDto {
-  key: "ppd_document" | "email_draft" | "follow_up";
+  key: "email_draft";
   label: string;
   note: string;
   system: string;
@@ -461,16 +339,14 @@ export function useSendDraft(leadId: string) {
   return useMutation({
     mutationFn: ({
       draftId,
-      attachPdf = true,
       senderAccountId,
     }: {
       draftId: string;
-      attachPdf?: boolean;
       senderAccountId?: string;
     }) =>
       apiFetch<{ draft: EmailDraftRow; results: SendResult[]; lead?: LeadDetailDto }>(
         `/api/drafts/${draftId}/send`,
-        { method: "POST", body: { attachPdf, ...(senderAccountId ? { senderAccountId } : {}) } },
+        { method: "POST", body: senderAccountId ? { senderAccountId } : {} },
       ),
     onSuccess: ({ data }) => {
       if (data.lead) qc.setQueryData(leadKey(leadId), data.lead);
@@ -567,12 +443,10 @@ export interface LeadRemovalReport {
     contacts: number;
     proposals: number;
     drafts: number;
-    pdfFiles: number;
   }>;
   missing: string[];
   failed: Array<{ id: string; error: string }>;
-  storageErrors: string[];
-  totals: { leads: number; contacts: number; proposals: number; drafts: number; pdfFiles: number };
+  totals: { leads: number; contacts: number; proposals: number; drafts: number };
 }
 
 /**
@@ -611,7 +485,7 @@ function reportRemoval(toast: ReturnType<typeof useToast>, report: LeadRemovalRe
   if (t.leads) {
     toast.success(
       `${t.leads} ${t.leads === 1 ? "job" : "jobs"} removed permanently`,
-      `${t.proposals} document(s), ${t.drafts} draft(s), ${t.contacts} contact(s) and ${t.pdfFiles} stored PDF file(s) went with ` +
+      `${t.proposals} email container(s), ${t.drafts} draft(s) and ${t.contacts} contact(s) went with ` +
         `${t.leads === 1 ? "it" : "them"}. CRM contacts and sent-message log rows stay.`,
     );
   }
@@ -623,9 +497,6 @@ function reportRemoval(toast: ReturnType<typeof useToast>, report: LeadRemovalRe
   }
   for (const failure of report.failed) {
     toast.error(`Could not remove ${failure.id.slice(0, 8)}`, failure.error);
-  }
-  for (const error of report.storageErrors) {
-    toast.warn("Database rows are gone, but PDF storage cleanup failed", error);
   }
 }
 

@@ -2,7 +2,7 @@ import { type PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { asService, createTestDb } from "./helpers/db";
 
-/** 0010 adds the public sender profile the PPD and email sign-off are built from. */
+/** 0010 adds the public sender profile used by email sign-offs. */
 
 let db: PGlite;
 

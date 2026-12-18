@@ -21,7 +21,7 @@ async function readJson(request: NextRequest) {
   }
 }
 
-/** GET /api/drafts/:id — the stored draft (subject, body, sender, PDF link). */
+/** GET /api/drafts/:id — the stored draft (subject, body, sender). */
 export const GET = withApi<Ctx>(async (request, { params }) => {
   await requireApiKey(request);
   const id = requireParamId((await params).id, "draft id");

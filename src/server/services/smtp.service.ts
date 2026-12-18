@@ -1,15 +1,8 @@
 import type { Transporter } from "nodemailer";
-import { getAdminClient } from "@/lib/supabase/admin";
 import { logger } from "@/lib/logger";
 import { ApiError } from "@/server/http/errors";
 import type { SmtpCredentials } from "@/server/db/sender-accounts.repo";
 import { senderAccountsRepo } from "@/server/db/sender-accounts.repo";
-
-export interface OutgoingAttachment {
-  filename: string;
-  path: string; // Supabase Storage object path in the `proposals` bucket
-  contentType?: string;
-}
 
 export interface SmtpSendInput {
   account: SmtpCredentials;
@@ -17,10 +10,8 @@ export interface SmtpSendInput {
   cc?: string[];
   subject: string;
   text: string;
-  html?: string;
   replyTo?: string;
   headers?: Record<string, string>;
-  attachments?: OutgoingAttachment[];
 }
 
 export interface SmtpSendResult {
@@ -92,7 +83,6 @@ export async function sendViaSmtp(input: SmtpSendInput): Promise<SmtpSendResult>
   }
 
   const transport = await transportFor(input.account);
-  const attachments = await resolveAttachments(input.attachments ?? []);
 
   try {
     const info = await transport.sendMail({
@@ -102,13 +92,11 @@ export async function sendViaSmtp(input: SmtpSendInput): Promise<SmtpSendResult>
       replyTo: input.replyTo ?? input.account.replyTo ?? undefined,
       subject: input.subject,
       text: input.text,
-      ...(input.html ? { html: input.html } : {}),
       headers: {
         "X-Mailer-Source": "upwork-email-contact",
         "Auto-Submitted": "auto-generated",
         ...input.headers,
       },
-      ...(attachments.length ? { attachments } : {}),
     });
 
     return { providerMessageId: info.messageId ?? null, accepted: input.to };
@@ -137,33 +125,4 @@ export async function verifySmtpAccount(accountId: string) {
     await senderAccountsRepo.markVerified(accountId, false, message);
     return { ok: false as const, account: account.label, error: message };
   }
-}
-
-async function resolveAttachments(attachments: OutgoingAttachment[]) {
-  if (attachments.length === 0) return [];
-
-  const supabase = getAdminClient();
-  const resolved: Array<{
-    filename: string;
-    content: Buffer;
-    contentType: string;
-  }> = [];
-
-  for (const attachment of attachments) {
-    const { data, error } = await supabase.storage
-      .from("proposals")
-      .download(attachment.path);
-
-    if (error || !data) {
-      logger.warn("attachment_missing", { path: attachment.path, error: error?.message });
-      continue;
-    }
-    resolved.push({
-      filename: attachment.filename,
-      // nodemailer wants Buffer|string|Readable, not a raw Uint8Array
-      content: Buffer.from(await data.arrayBuffer()),
-      contentType: attachment.contentType ?? "application/pdf",
-    });
-  }
-  return resolved;
 }

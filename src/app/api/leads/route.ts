@@ -125,8 +125,7 @@ export const POST = withApi(async (request: NextRequest) => {
 /**
  * API #3 — DELETE /api/leads
  * Permanently remove jobs: the lead rows plus everything that hangs off them
- * (lead_contacts, proposals + their email copy, email_drafts) and the rendered
- * PDFs in the private `proposals` storage bucket.
+ * (lead_contacts, proposals + their email copy, email_drafts).
  *
  * Body: { "ids": ["<lead uuid>", …] }  — 1 to 100 ids, exact ids only.
  *
@@ -136,7 +135,7 @@ export const POST = withApi(async (request: NextRequest) => {
  *
  * Response is a report, because "it deleted" is not enough for an irreversible
  * call: which ids went, which were already gone, which failed, and how many
- * documents, drafts and PDF files each one took with it.
+ * proposals and drafts each one took with it.
  */
 export const DELETE = withApi(async (request: NextRequest) => {
   await requireApiKey(request);

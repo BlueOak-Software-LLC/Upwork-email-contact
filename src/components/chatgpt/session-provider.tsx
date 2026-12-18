@@ -147,21 +147,7 @@ export function ChatGptSessionProvider({ children }: { children: React.ReactNode
         setBusyJobId((current) => (current === jobId ? null : current));
         await qc.invalidateQueries({ queryKey: leadKey(job.leadId) });
         await qc.invalidateQueries({ queryKey: ["leads"] });
-        if (visible && job.kind === "ppd_document") {
-          toast.success(
-            "PPD ready",
-            result.documentWords
-              ? `${result.documentWords} words${result.warnings.length ? ` · ${result.warnings.length} warning(s)` : ""} — review it before drafting the email.`
-              : "This PPD was already stored. Review it before drafting the email.",
-          );
-        } else if (visible && job.kind === "follow_up" && result.draft) {
-          toast.success(
-            `Follow-up #${result.draft.sequence} drafted`,
-            result.warnings.length
-              ? `Review it before sending · ${result.warnings.length} warning(s).`
-              : "Review and send it when you are ready. The first email is untouched.",
-          );
-        } else if (visible && result.draft) {
+        if (visible && result.draft) {
           toast.success(
             "Email draft ready",
             result.warnings.length
@@ -454,7 +440,7 @@ export function ChatGptSessionProvider({ children }: { children: React.ReactNode
         const data = await createChatGptJob(input);
         if (data.reused || !data.job) {
           await qc.invalidateQueries({ queryKey: leadKey(input.leadId) });
-          toast.success("Existing PPD reused", "Edit it, or click Regenerate to write a new version.");
+          toast.success("Existing email reused", "Edit it, or generate a new version.");
           return null;
         }
         addJob(data.job);

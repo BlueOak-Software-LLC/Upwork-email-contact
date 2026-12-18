@@ -7,18 +7,17 @@ import { sendDraft } from "@/server/services/draft.service";
 import { requireParamId } from "@/server/http/id";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 120; // PDF render + SMTP
+export const maxDuration = 120;
 
 /** Route params: `withApi<P>` wraps P as `{ params: Promise<P> }`. */
 type Ctx = { id: string };
 
 /**
- * POST /api/drafts/:id/send — STEP 3 of the pipeline.
- * Compiles the PDF from the **reviewed** PPD (unless a preview already rendered
- * one), attaches it, delivers over SMTP with the stored sender account, writes
- * an `email_logs` row and moves the lead to `sent`.
+ * POST /api/drafts/:id/send — deliver a reviewed draft as plain text over SMTP
+ * with the stored sender account, write an `email_logs` row and move the lead
+ * to `sent`. Follow-ups are queued from here.
  *
- * Body: {} | { "senderAccountId": "uuid" } | { "attachPdf": false }
+ * Body: {} | { "senderAccountId": "uuid" }
  */
 export const POST = withApi<Ctx>(async (request, { params }) => {
   await requireApiKey(request);
@@ -31,7 +30,6 @@ export const POST = withApi<Ctx>(async (request, { params }) => {
   return ok(
     await sendDraft(id, {
       ...(input.senderAccountId ? { senderAccountId: input.senderAccountId } : {}),
-      attachPdf: input.attachPdf,
     }),
   );
 });

@@ -55,11 +55,7 @@ export const chatgptJobsRepo = {
     if (error) {
       if (error.code === "23505") {
         throw ApiError.conflict(
-          input.kind === "ppd_document"
-            ? "A PPD generation for this lead is already queued or running. Finish or cancel it first."
-            : input.kind === "follow_up"
-              ? "A follow-up generation for this lead is already queued or running. Finish or cancel it first."
-              : "An email generation for this lead is already queued or running. Finish or cancel it first.",
+          "An email generation for this lead is already queued or running. Finish or cancel it first.",
         );
       }
       throw schemaError(error);

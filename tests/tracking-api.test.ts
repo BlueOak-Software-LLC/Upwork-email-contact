@@ -102,6 +102,7 @@ beforeEach(() => {
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon-key-long-enough-for-tests";
   process.env.SUPABASE_SERVICE_ROLE_KEY = "service-role-key-long-enough-for-tests";
   process.env.NEXT_PUBLIC_APP_URL = "https://track.example.com";
+  process.env.TRACKING_DOMAIN = "https://track.example.com";
   process.env.EMAIL_PROVIDER = "smtp";
   process.env.SMTP_HOST = "smtp.example.com";
   process.env.SMTP_USER = "proposals@example.com";

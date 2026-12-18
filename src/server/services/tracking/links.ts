@@ -12,11 +12,9 @@ import { validateDestination } from "@/server/services/tracking/urls";
  * redirected later, so a scrape of a post containing `http://169.254.169.254/`
  * never becomes a clickable link in an email that claims to be from us.
  *
- * The reviewed PPD's own `references` are deliberately **not** turned into
- * tracked links: the proposal travels as an attached PDF, and a `/c/<token>`
- * rewrite cannot live inside a document the reviewer approved and the compiler
- * typeset. Minting rows for them would create redirects nobody can click and
- * click counts that always read zero.
+ * Links are only tracked when the email explicitly includes them. A `/c/<token>`
+ * rewrite would put a redirector between the sender and the destination, so
+ * links the human wrote are left exactly as written.
  */
 export interface LinkCandidate {
   destinationUrl: string;

@@ -2,7 +2,6 @@ import "server-only";
 
 import { getDatabaseClient } from "@/lib/supabase/admin";
 import { logger } from "@/lib/logger";
-import { deleteLeadPdfFiles } from "@/server/services/pdf.service";
 import { leadsRepo } from "@/server/db/leads.repo";
 
 /**
@@ -11,8 +10,6 @@ import { leadsRepo } from "@/server/db/leads.repo";
  *
  * Leaves the database (ON DELETE CASCADE / SET NULL, `0001`–`0004`):
  *   leads · lead_contacts · proposals (+ their email copy) · email_drafts
- * Also deletes the rendered PDF objects from the private `proposals` bucket,
- * which a plain row delete would orphan.
  *
  * Deliberately survives:
  *   public.contacts     — a CRM row you promoted is yours, not the lead's
@@ -26,20 +23,17 @@ export interface LeadRemoval {
   contacts: number;
   proposals: number;
   drafts: number;
-  pdfFiles: number;
 }
 
 export interface LeadRemovalReport {
   removed: LeadRemoval[];
   missing: string[];
   failed: Array<{ id: string; error: string }>;
-  storageErrors: string[];
   totals: {
     leads: number;
     contacts: number;
     proposals: number;
     drafts: number;
-    pdfFiles: number;
   };
 }
 
@@ -49,8 +43,7 @@ export async function removeLeads(ids: string[]): Promise<LeadRemovalReport> {
     removed: [],
     missing: [],
     failed: [],
-    storageErrors: [],
-    totals: { leads: 0, contacts: 0, proposals: 0, drafts: 0, pdfFiles: 0 },
+    totals: { leads: 0, contacts: 0, proposals: 0, drafts: 0 },
   };
 
   for (const id of ids) {
@@ -79,10 +72,6 @@ export async function removeLeads(ids: string[]): Promise<LeadRemovalReport> {
       continue;
     }
 
-    // Storage first: if the row vanished but the object stayed, nothing can find it.
-    const storage = await deleteLeadPdfFiles(id);
-    report.storageErrors.push(...storage.errors);
-
     const { count, error } = await supabase.from("leads").delete({ count: "exact" }).eq("id", id);
     if (error) {
       report.failed.push({ id, error: error.message.slice(0, 200) });
@@ -100,13 +89,11 @@ export async function removeLeads(ids: string[]): Promise<LeadRemovalReport> {
       contacts: counts.contacts,
       proposals: counts.proposals,
       drafts: counts.drafts,
-      pdfFiles: storage.deleted,
     });
     report.totals.leads += 1;
     report.totals.contacts += counts.contacts;
     report.totals.proposals += counts.proposals;
     report.totals.drafts += counts.drafts;
-    report.totals.pdfFiles += storage.deleted;
 
     logger.warn("lead_removed_permanently", {
       leadId: id,
@@ -114,7 +101,6 @@ export async function removeLeads(ids: string[]): Promise<LeadRemovalReport> {
       contacts: counts.contacts,
       proposals: counts.proposals,
       drafts: counts.drafts,
-      pdfFiles: storage.deleted,
     });
   }
 

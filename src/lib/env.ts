@@ -48,26 +48,22 @@ const ServerEnvSchema = z.object({
   /**
    * Fallback identity for a fresh install. The real writer identity comes from
    * Settings → Senders & profile; `PROPOSAL_COMPANY` is an optional linked
-   * company label for the email signature, never printed in the PPD/PDF body.
+   * company label for the email signature.
    */
   PROPOSAL_COMPANY: z.string().max(120).default(""),
   PROPOSAL_WEBSITE: z.string().max(200).default(""),
   PROPOSAL_PREPARED_BY: z.string().max(120).default(""),
-  /** Writer's role, printed under the name in the PDF and the email sign-off. */
+  /** Writer's role, printed under the name in the email sign-off. */
   PROPOSAL_TITLE: z.string().max(120).default(""),
   /** e.g. "USD 45–65/hour — indicative, confirmed after a scoping call". */
   PROPOSAL_RATE: z.string().max(160).default(""),
   /**
-   * Deprecated and ignored by ingest. Writing a proposal is a decision, not a
-   * side effect of a payload arriving: post a lead, then click "Generate PPD"
-   * on the lead page (or POST /api/leads/:id/generate). `?auto=true` on
-   * POST /api/leads remains the explicit opt-in for an automated caller.
+   * Deprecated and ignored by ingest. Writing an email is a decision, not a
+   * side effect of a payload arriving: post a lead, then generate the draft
+   * from the lead page. `?auto=true` on POST /api/leads remains the explicit
+   * opt-in for an automated caller.
    */
   AUTO_ENRICH_LEADS: booleanish(false),
-
-  // Proposal PDF rendering
-  PDF_PROVIDER: z.enum(["pdfme", "none"]).default("pdfme"),
-  PDFME_TEMPLATE_PATH: z.string().default("templates/pdfme/proposal-template.json"),
 
   // Email
   EMAIL_PROVIDER: z.enum(["resend", "smtp", "log"]).default("log"),
@@ -220,10 +216,10 @@ function enforceProviderContracts(raw: RawServerEnv): ServerEnv {
   }
   if (env.AUTO_ENRICH_LEADS) {
     envWarnings.push(
-      "AUTO_ENRICH_LEADS is ignored: ingest never generates a PPD automatically. Click Generate PPD on the lead (or send ?auto=true explicitly). You can remove the variable.",
+      "AUTO_ENRICH_LEADS is ignored: ingest never generates an email automatically. Generate the draft on the lead (or send ?auto=true explicitly). You can remove the variable.",
     );
   }
-  // No PROPOSAL_COMPANY warning: the PPD and email are signed by a person from
+  // No PROPOSAL_COMPANY warning: the email is signed by a person from
   // Settings → Senders & profile, and deliberately never print a company.
   pushTrackingDiagnostics(env);
   return {
@@ -272,7 +268,7 @@ function pushTrackingDiagnostics(env: ServerEnv) {
   }
   if (env.LINK_TRACKING) {
     envWarnings.push(
-      "LINK_TRACKING is on: destination URLs found in the email body are rewritten to /c/<token>. Links inside the proposal PDF are never rewritten.",
+      "LINK_TRACKING is on: destination URLs found in the email body are rewritten to /c/<token>.",
     );
   }
 }

@@ -179,7 +179,7 @@ export function LeadConsole({
 }
 
 /**
- * The post text is what the PPD and the email are written from, so it is
+ * The post text is what the email is written from, so it is
  * editable here: a payload that arrived without `job_description` can be topped
  * up by hand, and the change lands in the cache immediately.
  */
@@ -210,7 +210,7 @@ function DescriptionPanel({
           </span>
         </h2>
         {chars > 0 ? (
-          <Badge tone="brand">feeds the PPD and the email prompt</Badge>
+          <Badge tone="brand">feeds the email prompt</Badge>
         ) : (
           <Badge tone="warn">empty — generation falls back to title + research notes</Badge>
         )}
@@ -250,8 +250,8 @@ function DescriptionPanel({
             </Button>
             <span className="text-[11px] text-muted">
               {proposalExists
-                ? "Stored on the lead. The document keeps its current text until you regenerate (step 1)."
-                : "Stored on the lead — generate the document next."}
+                ? "Stored on the lead. The email keeps its current text until you regenerate it."
+                : "Stored on the lead — generate the email next."}
             </span>
           </div>
         </div>
@@ -314,8 +314,7 @@ function StatusPicker({ leadId, status }: { leadId: string; status: string }) {
 
 /**
  * Removal lives in the shared dialog so the list and this page state the same
- * blast radius — and so the button is honest about PDFs, which a bare row delete
- * would leave behind in storage.
+ * blast radius.
  */
 function DeleteLeadButton({
   leadId,
@@ -338,7 +337,7 @@ function DeleteLeadButton({
         size="sm"
         onClick={() => setOpen(true)}
         className="text-muted hover:bg-danger/10 hover:text-danger"
-        title="Remove this job, its documents, drafts and stored PDFs"
+        title="Remove this job, its email copy and drafts"
       >
         Remove
       </Button>

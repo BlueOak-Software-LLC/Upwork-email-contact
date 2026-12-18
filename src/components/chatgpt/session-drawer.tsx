@@ -6,9 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useChatGptSession, type SessionJob } from "./session-provider";
 
 const KIND_LABEL: Record<SessionJob["kind"], string> = {
-  ppd_document: "PPD document",
-  email_draft: "First email",
-  follow_up: "Follow-up",
+  email_draft: "Email draft",
 };
 
 const PHASE_LABEL: Record<NonNullable<SessionJob["phase"]>, string> = {
@@ -121,7 +119,7 @@ export function ChatGptSessionDrawer() {
             <div className="rounded-xl border border-dashed border-line p-5 text-sm text-muted">
               <p className="font-medium text-ink">No ChatGPT jobs for this lead yet.</p>
               <p className="mt-1 text-xs">
-                Click <b>Generate PPD</b> or <b>Generate email draft</b>. The extension opens
+                Click <b>Generate email draft</b>. The extension opens
                 ChatGPT, waits for the answer, copies it, and brings the result back into this drawer.
               </p>
             </div>

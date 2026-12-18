@@ -6,7 +6,6 @@ import { ApiError, parseOrThrow } from "@/server/http/errors";
 import { manualDraftSchema } from "@/lib/validation/outreach";
 import { draftsRepo, proposalsRepo } from "@/server/db/outreach.repo";
 import { leadsRepo } from "@/server/db/leads.repo";
-import { textToHtml } from "@/server/services/templates";
 import { requireParamId } from "@/server/http/id";
 
 export const dynamic = "force-dynamic";
@@ -37,8 +36,7 @@ export const GET = withApi<Ctx>(async (request, { params }) => {
  * POST /api/leads/:id/drafts — write it yourself.
  *
  * No model call at all: this is the escape hatch for a custom email to a custom
- * address (the recipient does not have to come from the payload). The PDF is
- * still rendered from the reviewed PPD at send time when `proposalId` is set.
+ * address (the recipient does not have to come from the payload).
  *
  * { "toEmail": "client@example.com", "cc": ["boss@example.com"],
  *   "subject": "…", "bodyText": "…", "proposalId": "uuid|null",
@@ -64,8 +62,6 @@ export const POST = withApi<Ctx>(async (request, { params }) => {
     cc: input.cc ?? null,
     subject: input.subject,
     bodyText: input.bodyText,
-    bodyHtml: textToHtml(input.bodyText),
-    attachments: [],
     status: "draft",
     recipientSource: "custom",
   });

@@ -14,8 +14,8 @@ export const sendEmailSchema = z
       .max(10)
       .optional(),
     subject: z.string().trim().min(1).max(300),
-    text: z.string().trim().min(1).max(50_000).optional(),
-    html: z.string().trim().min(1).max(120_000).optional(),
+    /** Plain text only: no HTML part, no attachments. */
+    text: z.string().trim().min(1).max(50_000),
     replyTo: z.string().trim().email().max(320).optional(),
     /** When set, we look the contact up and stamp last_contacted_at. */
     contactId: z.string().uuid().optional(),
@@ -29,21 +29,7 @@ export const sendEmailSchema = z
     senderAccountId: z.string().uuid().optional(),
     draftId: z.string().uuid().optional(),
     proposalId: z.string().uuid().optional(),
-    attachments: z
-      .array(
-        z.object({
-          path: z.string().min(1),
-          filename: z.string().min(1),
-          contentType: z.string().max(80).optional(),
-        }),
-      )
-      .max(5)
-      .optional(),
     headers: z.record(z.string(), z.string().max(500)).optional(),
-  })
-  .refine((v) => Boolean(v.text || v.html), {
-    message: "Provide `text` and/or `html`",
-    path: ["text"],
   });
 
 /** Convenience template path: send a canned outreach note to a contact id. */

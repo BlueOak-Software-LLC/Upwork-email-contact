@@ -69,7 +69,7 @@ export function DeleteLeadsDialog({
           ? `Remove “${truncate(leads[0]?.job_title ?? "untitled job", 44)}”?`
           : `Remove ${leads.length} jobs permanently?`
       }
-      description="This deletes the rows from Supabase and the rendered PDFs from storage. There is no undo and no trash folder."
+      description="This deletes the lead rows and their email drafts from Supabase. There is no undo and no trash folder."
       className="max-w-lg"
       footer={
         <>
@@ -114,8 +114,8 @@ export function DeleteLeadsDialog({
                 + the raw research payload
               </li>
               <li>
-                <b className="text-ink tabular">{totals.proposals}</b> proposal document
-                {totals.proposals === 1 ? "" : "s"} and their email copy
+                <b className="text-ink tabular">{totals.proposals}</b> proposal
+                {totals.proposals === 1 ? "" : "s"} (email copy)
               </li>
               <li>
                 <b className="text-ink tabular">{totals.drafts}</b> email draft
@@ -125,7 +125,6 @@ export function DeleteLeadsDialog({
                 <b className="text-ink tabular">{totals.contacts}</b> contact channel
                 {totals.contacts === 1 ? "" : "s"} found in the payload
               </li>
-              <li>every stored PDF for these leads (counted in the result)</li>
             </ul>
           </section>
 

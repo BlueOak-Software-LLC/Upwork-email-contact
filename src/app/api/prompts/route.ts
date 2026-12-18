@@ -11,8 +11,8 @@ export const dynamic = "force-dynamic";
 
 /**
  * GET /api/prompts
- * The two prompt pairs the dashboard shows and edits, each resolved to either
- * the stored row or the code default, plus the `{{variable}}` reference list.
+ * The cold-email prompt, resolved to either the stored row or the code default,
+ * plus the `{{variable}}` reference list.
  */
 export const GET = withApi(async (request: NextRequest) => {
   await requireApiKey(request);
@@ -31,10 +31,9 @@ export const GET = withApi(async (request: NextRequest) => {
 });
 
 /**
- * PUT /api/prompts — save an edited prompt pair.
- * { key, systemText, userTemplate, temperature, maxTokens, reasoningEffort, note }
- * maxTokens/reasoningEffort are retained in the template shape for old rows, but
- * the ChatGPT session ignores them.
+ * PUT /api/prompts — save the edited cold-email prompt.
+ * { key: "email_draft", systemText, userTemplate, temperature, maxTokens, reasoningEffort, note }
+ * maxTokens/reasoningEffort are kept for old rows; the ChatGPT session ignores them.
  */
 export const PUT = withApi(async (request: NextRequest) => {
   await requireApiKey(request);

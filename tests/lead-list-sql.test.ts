@@ -41,8 +41,8 @@ async function contact(leadId: string, value: string) {
 async function proposal(leadId: string, subject: string, version = 1) {
   await asService(
     db,
-    `insert into public.proposals (lead_id, version, ppd, email_subject, email_content)
-     values ($1, $2, '{}'::jsonb, $3, 'body')`,
+    `insert into public.proposals (lead_id, version, email_subject, email_content)
+     values ($1, $2, $3, 'body')`,
     [leadId, version, subject],
   );
 }

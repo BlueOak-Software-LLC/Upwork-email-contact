@@ -1,7 +1,7 @@
 import { apiFetch } from "./client";
-import type { EmailDraftRow, ProposalPpd, ProposalRow } from "@/types/lead";
+import type { EmailDraftRow, ProposalRow } from "@/types/lead";
 
-export type ChatGptJobKind = "ppd_document" | "email_draft" | "follow_up";
+export type ChatGptJobKind = "email_draft";
 export type ChatGptJobStatus =
   | "queued"
   | "running"
@@ -22,7 +22,7 @@ export interface ChatGptJobDto {
   system: string;
   prompt: string;
   promptMeta: {
-    key: "ppd_document" | "email_draft" | "follow_up";
+    key: "email_draft";
     label: string;
     isDefault: boolean;
     temperature: number;
@@ -40,11 +40,8 @@ export interface ChatGptJobDto {
 export interface ChatGptCompleteResult {
   job: ChatGptJobDto;
   proposal?: ProposalRow;
-  ppd?: ProposalPpd;
-  email?: { subject: string; content: string };
   draft?: EmailDraftRow | null;
   draftError?: string | null;
-  documentWords?: number;
   warnings: string[];
 }
 
@@ -56,8 +53,6 @@ export interface CreateChatGptJobInput {
   toEmail?: string | null;
   cc?: string[] | null;
   senderAccountId?: string | null;
-  regenerate?: boolean;
-  previousDraftId?: string | null;
 }
 
 export async function createChatGptJob(input: CreateChatGptJobInput) {

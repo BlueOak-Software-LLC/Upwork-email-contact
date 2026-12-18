@@ -45,14 +45,6 @@ export function LeadWorkspace({ detail }: { detail: LeadDetailDto }) {
   }, [detail.proposals, contact]);
 
   const drafts = detail.drafts.filter((d) => (proposal ? d.proposal_id === proposal.id : true));
-  // Only the leaf of a thread may start another follow-up. Without this, every
-  // sent email in the history offered "Follow up" and a reviewer could branch
-  // the conversation from an older message.
-  const parentsWithActiveChild = new Set(
-    drafts
-      .filter((draft) => draft.parent_draft_id && draft.status !== "cancelled")
-      .map((draft) => draft.parent_draft_id as string),
-  );
 
   return (
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
@@ -71,7 +63,6 @@ export function LeadWorkspace({ detail }: { detail: LeadDetailDto }) {
             leadId={detail.lead.id}
             draft={draft}
             contacts={detail.contacts}
-            canFollowUp={!parentsWithActiveChild.has(draft.id)}
           />
         ))}
 
@@ -114,9 +105,9 @@ export function LeadWorkspace({ detail }: { detail: LeadDetailDto }) {
 
         {emailContacts.length === 0 ? (
           <p className="card p-4 text-xs text-muted">
-            No address in <code>verified_contacts</code> or <code>potential_contacts</code>. The
-            document is still generated from the post text; pick <b>Custom email</b> above (or at the
-            email step) whenever you know where it should go — it gets stored as a manual contact.
+            No address in <code>verified_contacts</code> or <code>potential_contacts</code>. Pick{" "}
+            <b>Custom email</b> above whenever you know where the email should go — it gets stored as
+            a manual contact.
           </p>
         ) : null}
 
@@ -128,18 +119,14 @@ export function LeadWorkspace({ detail }: { detail: LeadDetailDto }) {
 
 function PipelineSummary({ detail }: { detail: LeadDetailDto }) {
   const sent = detail.drafts.filter((d) => d.status === "sent").length;
-  const pendingPdf = detail.proposals.filter((p) => p.pdf_status === "pending").length;
-  const reviewed = detail.proposals.filter((p) => p.ppd_reviewed_at).length;
 
   return (
     <section className="card space-y-2 p-5 text-xs">
       <h3 className="text-sm font-medium">Where this lead stands</h3>
-      <Row label="Documents" value={`${detail.proposals.length}`} note={`${reviewed} reviewed`} />
       <Row label="Drafts" value={`${detail.drafts.length}`} note={`${sent} sent`} />
-      <Row label="PDFs awaiting render" value={`${pendingPdf}`} note="rendered on preview or send" />
       <Row label="Channels" value={`${detail.contacts.length}`} note="from the payload + manual" />
       <p className="pt-1 text-[11px] leading-relaxed text-muted/80">
-        Order is fixed: document → review → email → PDF at send time. The model never writes the PDF.
+        Plain-text emails only. Each send is reviewed by you first; follow-ups are queued after it.
       </p>
     </section>
   );

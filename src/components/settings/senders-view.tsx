@@ -90,13 +90,7 @@ export function SendersView() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [preset, setPreset] = useState("gmail");
   const [form, setForm] = useState(emptyForm);
-  const signaturePreview = emailSignatureLines({
-    name: form.displayName,
-    role: form.roleTitle,
-    company: form.companyName,
-    website: form.website,
-    whatsapp: form.whatsapp,
-  }).join("\n");
+  const signaturePreview = emailSignatureLines({ name: form.displayName }).join("\n");
 
   const set = (key: keyof typeof form) => (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>,
@@ -178,8 +172,8 @@ export function SendersView() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-2xl text-xs text-muted/80">
-          Sending mailboxes and the person printed on proposals. The selected profile supplies
-          the PPD name, role and contact block, and the email sign-off. The SMTP password is
+          Sending mailboxes and the person who signs the emails. The selected profile supplies
+          the name, role and contact block of the email sign-off. The SMTP password is
           encrypted with <code>APP_ENCRYPTION_KEY</code> (AES-256-GCM) before it reaches
           Postgres and is never returned by the API.
         </p>
@@ -347,8 +341,8 @@ export function SendersView() {
             <div className="sm:col-span-2">
               <h3 className="text-sm font-semibold">Person on the proposal</h3>
               <p className="text-xs text-muted">
-                The PPD uses the profile details; email uses a fixed, privacy-safe signature with
-                your name, role, WhatsApp link, and linked company website.
+                Emails use a fixed, privacy-safe signature with your name, role, WhatsApp link,
+                and linked company website.
               </p>
             </div>
             <Field label="Profile label" hint="internal name, not printed">
@@ -454,7 +448,7 @@ export function SendersView() {
             <div className="sm:col-span-2">
               <h3 className="text-sm font-semibold">Sending mailbox</h3>
               <p className="text-xs text-muted">
-                Used by SMTP. The from address is also printed as the email contact on the PPD.
+                Used by SMTP. The from address is also the contact shown in the email signature.
               </p>
             </div>
             <Field label="From address">

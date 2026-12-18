@@ -24,7 +24,7 @@ async function readJson(request: NextRequest) {
 /**
  * GET /api/leads/:id
  * Everything the dashboard detail page needs: lead + contacts + proposals
- * (PPD included) + drafts + the untouched raw payload.
+ * (email copy included) + drafts + the untouched raw payload.
  */
 export const GET = withApi<Ctx>(async (request, { params }) => {
   await requireApiKey(request);
@@ -48,8 +48,8 @@ export const PATCH = withApi<Ctx>(async (request, { params }) => {
   if (patch.job_description !== undefined) {
     hints.push(
       detail.proposals.length
-        ? "job_description replaced — the stored PPD predates it; POST /api/leads/:id/generate {\"regenerate\":true} to rewrite from the new text"
-        : "job_description stored — POST /api/leads/:id/generate to write the document from it",
+        ? "job_description replaced — the stored email predates it; POST /api/leads/:id/generate-email to rewrite from the new text"
+        : "job_description stored — POST /api/leads/:id/generate-email to write the email from it",
     );
   }
 
@@ -58,8 +58,7 @@ export const PATCH = withApi<Ctx>(async (request, { params }) => {
 
 /**
  * DELETE /api/leads/:id — the same permanent removal as the bulk route, for one
- * id (scripts and curl keep the 204 contract). Storage objects go too, so no PDF
- * is orphaned; see `removeLeads` for what survives.
+ * id (scripts and curl keep the 204 contract). See `removeLeads` for what survives.
  */
 export const DELETE = withApi<Ctx>(async (request, { params }) => {
   await requireApiKey(request);

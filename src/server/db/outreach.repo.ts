@@ -6,67 +6,67 @@ import type {
   EmailDraftRow,
   LeadRow,
   ProposalRow,
-  ProposalOutput,
 } from "@/types/lead";
 import { ApiError } from "@/server/http/errors";
 
 export const proposalsRepo = {
   /**
-   * Persists one proposal version. The email half is optional because the PPD is
-   * written first and only drafted after a human reviews it.
+   * Persists one proposal version. The email half is optional because the
+   * draft is written first and only sent after a human reviews it.
    */
   async create({
     leadId,
     leadContactId,
     version,
-    output,
     model,
     provider,
     usage,
-    pdfPath,
-    pdfStatus,
-    emailHtml,
+    email,
     error,
   }: {
     leadId: string;
-    /** null ⇒ a recipient-less document (written from the post, no address yet). */
+    /** null ⇒ a recipient-less email container (written from the post, no address yet). */
     leadContactId: string | null;
     version: number;
-    output: { ppd: ProposalOutput["ppd"]; email?: ProposalOutput["email"] | null };
     model: string | null;
     provider: string;
     usage?: { prompt_tokens?: number; completion_tokens?: number } | null;
-    pdfPath?: string | null;
-    pdfStatus?: string;
-    emailHtml?: string | null;
+    email?: { subject: string; content: string } | null;
     error?: string | null;
   }): Promise<ProposalRow> {
     const supabase = await getDatabaseClient();
-    const { data, error: insertError } = await supabase
-      .from("proposals")
-      .insert({
-        lead_id: leadId,
-        lead_contact_id: leadContactId,
-        version,
-        provider,
-        model,
-        ppd: output.ppd as never,
-        email_subject: output.email?.subject ?? "",
-        email_content: output.email?.content ?? "",
-        email_html: emailHtml ?? null,
-        pdf_path: pdfPath ?? null,
-        pdf_status: pdfStatus ?? "pending",
-        prompt_tokens: usage?.prompt_tokens ?? null,
-        completion_tokens: usage?.completion_tokens ?? null,
-        error: error ?? null,
-      })
-      .select("*")
-      .single();
+    const payload = {
+      lead_id: leadId,
+      lead_contact_id: leadContactId,
+      version,
+      provider,
+      model,
+      email_subject: email?.subject ?? "",
+      email_content: email?.content ?? "",
+      prompt_tokens: usage?.prompt_tokens ?? null,
+      completion_tokens: usage?.completion_tokens ?? null,
+      error: error ?? null,
+    };
 
-    if (insertError) {
-      throw ApiError.upstream(`Failed to store proposal: ${insertError.message}`);
+    let result = await supabase.from("proposals").insert(payload).select("*").single();
+    if (
+      result.error &&
+      result.error.code === "23502" &&
+      /null value in column "ppd"/i.test(result.error.message ?? "")
+    ) {
+      // Legacy databases require the old NOT NULL ppd column. This is only a
+      // compatibility placeholder; no PPD is generated or stored as content.
+      result = await supabase
+        .from("proposals")
+        .insert({ ...payload, ppd: {} } as never)
+        .select("*")
+        .single();
     }
-    return data as ProposalRow;
+
+    if (result.error) {
+      throw ApiError.upstream(`Failed to store proposal: ${result.error.message}`);
+    }
+    return result.data as ProposalRow;
   },
 
   async byId(id: string): Promise<ProposalRow> {
@@ -87,8 +87,8 @@ export const proposalsRepo = {
   ): Promise<ProposalRow> {
     const supabase = await getDatabaseClient();
     let payload = patch as Record<string, unknown>;
-    // Migration 0003 adds ppd_reviewed_at / pdf_generated_at. Until it is
-    // applied, drop those keys rather than failing the review or the PDF stamp.
+    // Drop keys a database that has not run the newest migration rejects,
+    // rather than failing the whole update.
     for (let attempt = 0; attempt < 3; attempt += 1) {
       const { data, error } = await supabase
         .from("proposals")
@@ -150,14 +150,14 @@ export const draftsRepo = {
     cc?: string[] | null;
     subject: string;
     bodyText: string;
-    bodyHtml?: string | null;
-    attachments?: Array<{ path: string; filename: string; contentType: string }>;
     status?: DraftStatus;
     recipientSource?: "lead_contact" | "custom";
     /** 1 = first contact, 2+ = follow-up. */
     sequence?: number;
     parentDraftId?: string | null;
     purpose?: "initial" | "follow_up" | "manual";
+    /** When a queued follow-up becomes due. */
+    scheduledAt?: string | null;
   }): Promise<EmailDraftRow> {
     const supabase = await getDatabaseClient();
     let payload: Record<string, unknown> = {
@@ -169,13 +169,12 @@ export const draftsRepo = {
       cc: (input.cc ?? []) as never,
       subject: input.subject,
       body_text: input.bodyText,
-      body_html: input.bodyHtml ?? null,
-      attachments: (input.attachments ?? []) as never,
       status: input.status ?? "draft",
       recipient_source: input.recipientSource ?? "lead_contact",
       sequence: input.sequence ?? 1,
       parent_draft_id: input.parentDraftId ?? null,
       purpose: input.purpose ?? "initial",
+      scheduled_at: input.scheduledAt ?? null,
     };
 
     // `cc` and `recipient_source` arrive with migration 0003; a custom
@@ -203,6 +202,32 @@ export const draftsRepo = {
     throw ApiError.upstream(
       `Failed to create draft after dropping unknown columns — apply ${REVIEW_FLOW_MIGRATION}`,
     );
+  },
+
+  /** Follow-ups already queued or sent for one first email. */
+  async childrenOf(parentId: string): Promise<EmailDraftRow[]> {
+    const supabase = await getDatabaseClient();
+    const { data, error } = await supabase
+      .from("email_drafts")
+      .select("*")
+      .eq("parent_draft_id", parentId);
+    if (error) throw ApiError.upstream(`Failed to load follow-ups: ${error.message}`);
+    return (data ?? []) as EmailDraftRow[];
+  },
+
+  /** Queued follow-ups whose send time has arrived, oldest first. */
+  async dueFollowUps(nowIso: string, limit: number): Promise<EmailDraftRow[]> {
+    const supabase = await getDatabaseClient();
+    const { data, error } = await supabase
+      .from("email_drafts")
+      .select("*")
+      .eq("status", "queued")
+      .eq("purpose", "follow_up")
+      .lte("scheduled_at", nowIso)
+      .order("scheduled_at", { ascending: true })
+      .limit(limit);
+    if (error) throw ApiError.upstream(`Failed to load due follow-ups: ${error.message}`);
+    return (data ?? []) as EmailDraftRow[];
   },
 
   async byId(id: string): Promise<EmailDraftRow & { lead?: LeadRow }> {

@@ -1,3 +1,4 @@
+import { emailSignatureLines } from "@/lib/email-signature";
 import { describe, expect, it } from "vitest";
 import { updateContactSchema } from "@/lib/validation/contact";
 import { createSenderAccountSchema, updateSenderAccountSchema } from "@/lib/validation/outreach";
@@ -32,39 +33,17 @@ describe("sender account validation", () => {
   });
 });
 
-<<<<<<< HEAD
-describe("canonical email signature", () => {
-  it("uses only the sender profile WhatsApp number as a digits-only wa.me link", () => {
-    expect(emailSignatureLines({
-      name: "Luan Le",
-      role: "Senior Software Engineer",
-      company: "Luan Labs",
-      website: "https://luanle.dev/",
-      whatsapp: "https://wa.me/84 (90) 123-4567?text=hello",
-    })).toEqual([
-      "Best Regards,",
-      "Luan Le",
-      "WhatsApp: [+84901234567](https://wa.me/84901234567)",
-      "Senior Software Engineer | [Luan Labs](https://luanle.dev)",
-    ]);
+describe("email sign-off", () => {
+  it("is a plain Best, line and the sender name only", () => {
+    expect(emailSignatureLines({ name: "Luan Le" })).toEqual(["Best,", "Luan Le"]);
   });
 
-  it("does not invent a WhatsApp link when the profile has no number", () => {
-    expect(emailSignatureLines({
-      name: "Luan Le",
-      role: "Engineer",
-      company: "Luan Labs",
-      website: "javascript:alert(1)",
-    })).toEqual([
-      "Best Regards,",
-      "Luan Le",
-      "Engineer | Luan Labs",
-    ]);
+  it("drops empty names and strips markup characters", () => {
+    expect(emailSignatureLines({ name: "  " })).toEqual(["Best,"]);
+    expect(emailSignatureLines({ name: "<b>Luan</b>" })).toEqual(["Best,", "bLuan/b"]);
   });
 });
 
-=======
->>>>>>> 38a3d0b (update the full logic)
 describe("contact PATCH validation", () => {
   it("leaves status, source and tags alone when only notes change", () => {
     expect(updateContactSchema.parse({ notes: "called twice" })).toEqual({

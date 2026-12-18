@@ -1,8 +1,8 @@
 # ChatGPT session bridge
 
-This unpacked extension lets the dashboard run its PPD and email prompts in the
-ChatGPT tab you are already signed in to. The server never sees your ChatGPT
-cookies and never needs an OpenAI API key.
+This unpacked extension lets the dashboard run its email prompt in the ChatGPT
+tab you are already signed in to. The server never sees your ChatGPT cookies
+and never needs an OpenAI API key.
 
 ## Install
 
@@ -28,7 +28,7 @@ replace the key and get a different ID.
    button and falls back to the visible answer text.
 4. The worker returns the text to the dashboard. The app posts it to
    `POST /api/chatgpt/jobs/:id/complete`; the server parses the JSON, sanitises
-   it, and saves the proposal/draft. The browser never writes a draft directly.
+   it, and saves the email draft. The browser never writes a draft directly.
 
 ## Reliability details
 

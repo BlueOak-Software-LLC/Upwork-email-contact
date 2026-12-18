@@ -272,7 +272,7 @@ describe("ingest is manual by default", () => {
 
     expect(result.created).toBe(true);
     expect(result.generation.skipped).toBe(true);
-    expect(result.generation.reason).toMatch(/Generate PPD/);
+    expect(result.generation.reason).toMatch(/Generate email/);
     // Status reflects what is known, not what was generated.
     expect(["received", "enriched"]).toContain(result.lead.status);
   });

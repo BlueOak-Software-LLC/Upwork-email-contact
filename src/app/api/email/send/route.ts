@@ -20,15 +20,15 @@ async function readJson(request: NextRequest) {
 
 /**
  * API #2 — POST /api/email/send
- * Deliver an email through the configured provider (resend | smtp | log) and
- * write one `email_logs` row per recipient. Optionally stamps the contact.
+ * Deliver a plain-text email through the configured provider (resend | smtp | log)
+ * and write one `email_logs` row per recipient. Optionally stamps the contact.
+ * HTML bodies, tracking, and attachments are not accepted.
  *
  * {
  *   "to": "client@example.com" | ["a@x.com", "b@y.com"],
  *   "cc": ["boss@x.com"],
- *   "subject": "Quick question about your listing",
- *   "text": "Hi ...",                       // html is generated if omitted
- *   "html": "<p>Hi …</p>",                  // optional override
+ *   "subject": "quick question",
+ *   "text": "Hi ...",
  *   "contactId": "uuid",                    // optional
  *   "updateContact": true,                  // default true
  *   "replyTo": "me@x.com",                  // optional

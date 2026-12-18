@@ -55,7 +55,7 @@ export type AppMessage =
   | {
       type: "RUN";
       jobId: string;
-      kind?: "ppd_document" | "email_draft" | "follow_up";
+      kind?: "email_draft";
       prompt: string;
       system?: string;
     }

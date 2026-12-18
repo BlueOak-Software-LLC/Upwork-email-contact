@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Field, Select, Textarea } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { errorMessage } from "@/lib/api/errors";
 import { useIngestLead } from "@/lib/api/outreach-hooks";
@@ -13,8 +13,8 @@ import { useRouter } from "next/navigation";
  * Paste a scraper payload straight into POST /api/leads.
  *
  * The body is sent **exactly as pasted** — it is what lands in
- * `leads.raw_payload` — so generation mode rides on the query string
- * (`?auto=true|false&regenerate=true`), never inside the JSON.
+ * `leads.raw_payload`. Ingest only stores; writing the email is a separate step
+ * on the lead page.
  *
  * Nothing is pre-filled with invented facts: the two starters are the shapes the
  * API accepts, including the description-only case where every identifier is
@@ -51,9 +51,6 @@ const DESCRIPTION_ONLY = `{
 
 export function IngestDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [text, setText] = useState("");
-  // Manual is the default now: a paste should store, not spend tokens.
-  const [auto, setAuto] = useState<"" | "true" | "false">("false");
-  const [regenerate, setRegenerate] = useState(false);
   const [refresh, setRefresh] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const router = useRouter();
@@ -79,8 +76,6 @@ export function IngestDialog({ open, onClose }: { open: boolean; onClose: () => 
   }, [text]);
 
   const query = [
-    auto ? `auto=${auto}` : "",
-    regenerate ? "regenerate=true" : "",
     refresh ? "refresh=true" : "",
   ]
     .filter(Boolean)
@@ -117,7 +112,7 @@ export function IngestDialog({ open, onClose }: { open: boolean; onClose: () => 
       open={open}
       onClose={onClose}
       title="Ingest a payload"
-      description="POST /api/leads — the body is stored exactly as pasted. Fields may be null and arrays may be empty: job_information.job_description alone is enough to write a document."
+      description="POST /api/leads — the body is stored exactly as pasted. Fields may be null and arrays may be empty: job_information.job_description alone is enough to write an email."
       className="max-w-2xl"
       footer={
         <>
@@ -142,28 +137,6 @@ export function IngestDialog({ open, onClose }: { open: boolean; onClose: () => 
           <Button size="sm" variant="ghost" onClick={() => setText(DESCRIPTION_ONLY)}>
             description only
           </Button>
-          <Field label="generation">
-            <Select
-              value={auto}
-              onChange={(event) => setAuto(event.target.value as "" | "true" | "false")}
-              className="h-8 w-48 text-xs"
-              aria-label="Generation mode"
-            >
-              <option value="">store only (manual Generate PPD)</option>
-              <option value="false">?auto=false — store only, I will click Generate</option>
-              <option value="true">?auto=true — write the PPD inside this request</option>
-            </Select>
-          </Field>
-          <label className="flex items-center gap-2 pb-1 text-xs text-muted">
-            <input
-              type="checkbox"
-              checked={regenerate}
-              onChange={(event) => setRegenerate(event.target.checked)}
-              className="accent-brand"
-              aria-label="Regenerate"
-            />
-            <code className="font-mono text-[11px]">?regenerate=true</code>
-          </label>
           <label className="flex items-center gap-2 pb-1 text-xs text-muted">
             <input
               type="checkbox"
@@ -204,9 +177,7 @@ export function IngestDialog({ open, onClose }: { open: boolean; onClose: () => 
           >
             <span className="h-3 w-3 animate-spin rounded-full border-2 border-brand border-t-transparent" />
             Storing the payload{elapsed > 8 ? ` — ${elapsed}s` : ""}.
-            {auto !== "true"
-              ? " Nothing is generated, so this returns immediately."
-              : " With generation on, step 1 (the document) runs inside this request and takes 30–60 s; the lead page opens as soon as it is ready."}
+            Nothing is generated, so this returns immediately.
           </p>
         ) : null}
 

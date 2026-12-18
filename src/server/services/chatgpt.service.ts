@@ -2,48 +2,31 @@ import { getServerEnv } from "@/lib/env";
 import { brandConfig } from "@/lib/env-extras";
 import { logger } from "@/lib/logger";
 import type { Json } from "@/types/database";
-import { textToHtml } from "@/server/services/templates";
 import { ApiError } from "@/server/http/errors";
 import { leadsRepo } from "@/server/db/leads.repo";
 import { proposalsRepo } from "@/server/db/outreach.repo";
 import { chatgptJobsRepo, type ChatGptJobRow } from "@/server/db/chatgpt-jobs.repo";
-import {
-  bracketWarnings,
-  DOC_WORD_TARGET,
-  findBracketTokens,
-  ppdWordCount,
-  ppdScheduleWarnings,
-  sanitizeEmail,
-  sanitizePpd,
-} from "@/server/services/proposal-sanitize";
+import { sanitizeEmail, type SanitizedEmail } from "@/server/services/email-sanitize";
 import {
   applyEmailDraftPolicy,
-  applyPpdPlanningPolicy,
   buildPromptVars,
-  extractQuestions,
   type PromptKey,
   type ProposalBrand,
 } from "@/server/services/prompts/proposal.prompt";
 import { resolveSenderBrand } from "@/server/services/sender-profile.service";
 import { renderPromptPair, resolvePrompt } from "@/server/services/prompts/registry";
 import {
-  ppdContext,
   rehydrateNormalizedLead,
   resolveRecipientContact,
   toNormalizedContact,
 } from "@/server/services/proposal.service";
-import { createDraftForProposal, createFollowUpDraft } from "@/server/services/draft.service";
-import type {
-  EmailDraftRow,
-  LeadContactRow,
-  ProposalPpd,
-  ProposalRow,
-} from "@/types/lead";
+import { createDraftForProposal } from "@/server/services/draft.service";
+import type { EmailDraftRow, ProposalRow } from "@/types/lead";
 
 /**
- * PPD and email generation through the ChatGPT tab the signed-in user already
- * has. The server only prepares the exact prompt and later validates and stores
- * the answer; no OpenAI/ChatGPT API key exists anywhere in this path.
+ * Cold-email generation through the ChatGPT tab the signed-in user already has.
+ * The server only prepares the exact prompt and later validates and stores the
+ * answer; no OpenAI/ChatGPT API key exists anywhere in this path.
  */
 
 export type ChatGptJobKind = ChatGptJobRow["kind"];
@@ -60,16 +43,6 @@ interface StoredPromptMeta {
   model: "chatgpt-session";
 }
 
-interface PpdJobContext {
-  kind: "ppd_document";
-  version: number;
-  today: string;
-  contactId: string | null;
-  recipientSource: "lead_contact" | "custom" | "none";
-  senderAccountId: string | null;
-  brand: ProposalBrand;
-}
-
 interface EmailJobContext {
   kind: "email_draft";
   contactId: string;
@@ -80,21 +53,6 @@ interface EmailJobContext {
   createDraft: boolean;
   brand: ProposalBrand;
 }
-
-interface FollowUpJobContext {
-  kind: "follow_up";
-  contactId: string;
-  toEmail: string;
-  recipientSource: "lead_contact" | "custom";
-  cc: string[] | null;
-  senderAccountId: string | null;
-  previousDraftId: string;
-  sequence: number;
-  threadSubject: string;
-  brand: ProposalBrand;
-}
-
-type JobContext = PpdJobContext | EmailJobContext | FollowUpJobContext;
 
 export interface ChatGptJobDto {
   id: string;
@@ -145,128 +103,34 @@ export function toChatGptJobDto(row: ChatGptJobRow): ChatGptJobDto {
 
 export interface PrepareJobInput {
   leadId: string;
-  kind: ChatGptJobKind;
   proposalId?: string | null;
   contactId?: string | null;
   toEmail?: string | null;
   cc?: string[] | null;
   senderAccountId?: string | null;
-  regenerate?: boolean;
-  previousDraftId?: string | null;
   createDraft?: boolean;
   createdBy?: string;
 }
 
-export type PrepareJobResult =
-  | { job: ChatGptJobRow; dto: ChatGptJobDto; reused: false }
-  | { job: null; dto: null; reused: true; proposal: ProposalRow };
+export type PrepareJobResult = { job: ChatGptJobRow; dto: ChatGptJobDto };
 
 export async function prepareChatGptJob(input: PrepareJobInput): Promise<PrepareJobResult> {
   // Never let a job from a closed browser block this lead forever.
   await chatgptJobsRepo.cancelStale(input.leadId);
-  switch (input.kind) {
-    case "ppd_document":
-      return preparePpd(input);
-    case "email_draft":
-      return prepareEmail(input);
-    case "follow_up":
-      return prepareFollowUp(input);
-    default:
-      throw ApiError.badRequest(`Unknown generation kind: ${String(input.kind)}`);
-  }
-}
 
-async function preparePpd(input: PrepareJobInput): Promise<PrepareJobResult> {
   const env = getServerEnv();
   const lead = await leadsRepo.byId(input.leadId);
   const { contact, source } = await resolveRecipientContact(input.leadId, {
     contactId: input.contactId,
     toEmail: input.toEmail,
-    requireRecipient: false,
-  });
-
-  if (contact && !contact.is_email) {
-    throw ApiError.badRequest(`${contact.contact_value} is not an email address`);
-  }
-
-  if (input.regenerate === false) {
-    const existing = (await leadsRepo.proposals(input.leadId)).filter(
-      (p) => (p.lead_contact_id ?? null) === (contact?.id ?? null),
-    );
-    if (existing[0]) {
-      return { job: null, dto: null, reused: true, proposal: existing[0] };
-    }
-  }
-
-  const version = await leadsRepo.nextVersion(contact?.id ?? null, input.leadId);
-  const today = new Date().toISOString().slice(0, 10);
-  const brand = await resolveSenderBrand(input.senderAccountId);
-  const prompt = await resolvePrompt("ppd_document");
-  const rendered = renderPromptPair(
-    { ...prompt, system: applyPpdPlanningPolicy(prompt.system) },
-    buildPromptVars({
-      lead: rehydrateNormalizedLead(lead, await leadsRepo.contacts(input.leadId)),
-      recipient: contact ? toNormalizedContact(contact) : null,
-      brand,
-      today,
-      language: env.PROPOSAL_LANGUAGE,
-    }),
-  );
-
-  const job = await chatgptJobsRepo.create({
-    leadId: input.leadId,
-    proposalId: null,
-    contactId: contact?.id ?? null,
-    kind: "ppd_document",
-    promptKey: prompt.key,
-    promptLabel: prompt.label,
-    promptSystem: rendered.system,
-    promptUser: rendered.user,
-    promptMeta: promptMeta(prompt, rendered.unknown),
-    context: {
-      kind: "ppd_document",
-      version,
-      today,
-      contactId: contact?.id ?? null,
-      recipientSource: source,
-      senderAccountId: input.senderAccountId ?? null,
-      brand,
-    } as unknown as Json,
-    createdBy: input.createdBy ?? "",
-  });
-
-  logger.info("chatgpt_ppd_prepared", {
-    jobId: job.id,
-    leadId: input.leadId,
-    contactId: contact?.id ?? null,
-    version,
-    unknownVars: rendered.unknown,
-  });
-
-  return { job, dto: toChatGptJobDto(job), reused: false };
-}
-
-async function prepareEmail(input: PrepareJobInput): Promise<PrepareJobResult> {
-  const env = getServerEnv();
-  const proposal = await resolveProposal(input.leadId, input.proposalId);
-  const ppd = proposal.ppd as unknown as ProposalPpd | null;
-  if (!ppd) {
-    throw ApiError.badRequest(
-      "This proposal has no PPD yet. Generate and review the document before writing the email.",
-    );
-  }
-  const lead = await leadsRepo.byId(proposal.lead_id);
-  const resolved = await resolveRecipientContact(proposal.lead_id, {
-    contactId: input.contactId,
-    toEmail: input.toEmail,
     requireRecipient: true,
   });
-  const contact = resolved.contact as LeadContactRow;
-  const source = resolved.source === "none" ? "custom" : resolved.source;
-  const contacts = await leadsRepo.contacts(proposal.lead_id);
+  if (!contact) throw ApiError.badRequest("This lead has no email recipient");
+  const contacts = await leadsRepo.contacts(input.leadId);
+  const proposal = await emailContainer(input.leadId, input.proposalId, contact.id);
   const today = new Date().toISOString().slice(0, 10);
   // A draft may be written from a mailbox other than the lead's default; the
-  // selected profile supplies the signature and the real experience text.
+  // selected profile supplies the signature and the experience text.
   const brand = await resolveSenderBrand(input.senderAccountId);
   const prompt = await resolvePrompt("email_draft");
   const rendered = renderPromptPair(
@@ -277,12 +141,11 @@ async function prepareEmail(input: PrepareJobInput): Promise<PrepareJobResult> {
       brand,
       today,
       language: env.PROPOSAL_LANGUAGE,
-      ppd,
     }),
   );
 
   const job = await chatgptJobsRepo.create({
-    leadId: proposal.lead_id,
+    leadId: input.leadId,
     proposalId: proposal.id,
     contactId: contact.id,
     kind: "email_draft",
@@ -294,7 +157,7 @@ async function prepareEmail(input: PrepareJobInput): Promise<PrepareJobResult> {
     context: {
       kind: "email_draft",
       contactId: contact.id,
-      toEmail: contact.normalized_value ?? contact.contact_value,
+      toEmail: toNormalizedContact(contact).normalizedValue ?? contact.contact_value,
       recipientSource: source,
       cc: input.cc ?? null,
       senderAccountId: input.senderAccountId ?? null,
@@ -306,159 +169,21 @@ async function prepareEmail(input: PrepareJobInput): Promise<PrepareJobResult> {
 
   logger.info("chatgpt_email_prepared", {
     jobId: job.id,
-    leadId: proposal.lead_id,
+    leadId: input.leadId,
     proposalId: proposal.id,
-    recipient: contact.normalized_value ?? contact.contact_value,
+    recipient: contact.contact_value,
   });
 
-  return { job, dto: toChatGptJobDto(job), reused: false };
-}
-
-async function prepareFollowUp(input: PrepareJobInput): Promise<PrepareJobResult> {
-  const env = getServerEnv();
-  const proposal = await resolveProposal(input.leadId, input.proposalId);
-  const ppd = proposal.ppd as unknown as ProposalPpd | null;
-  if (!ppd) throw ApiError.badRequest("The proposal document is missing");
-  const lead = await leadsRepo.byId(proposal.lead_id);
-  const resolved = await resolveRecipientContact(proposal.lead_id, {
-    contactId: input.contactId,
-    toEmail: input.toEmail,
-    requireRecipient: true,
-  });
-  const contact = resolved.contact as LeadContactRow;
-  const source = resolved.source === "none" ? "custom" : resolved.source;
-  const allDrafts = await leadsRepo.drafts(proposal.lead_id);
-  const sent = allDrafts
-    // The thread belongs to the contact, not to one PPD version: a follow-up
-    // after a regenerated document must still continue the same conversation.
-    .filter((draft) => draft.status === "sent" && (draft.lead_contact_id ?? null) === contact.id)
-    .sort((a, b) =>
-      String(a.sent_at ?? a.created_at).localeCompare(String(b.sent_at ?? b.created_at)),
-    );
-  const previous = input.previousDraftId
-    ? sent.find((draft) => draft.id === input.previousDraftId)
-    : sent[sent.length - 1];
-  if (!previous) {
-    throw ApiError.badRequest(
-      "A follow-up needs an earlier sent email to this contact. Send the first email, then follow up.",
-    );
-  }
-  // A thread is linear. Once a child exists, following up from its parent would
-  // fork the conversation (and re-use the wrong Message-ID chain); the child is
-  // the only valid starting point until it is cancelled.
-  const child = allDrafts.find(
-    (draft) => draft.parent_draft_id === previous.id && draft.status !== "cancelled",
-  );
-  if (child) {
-    throw ApiError.badRequest(
-      child.status === "sent"
-        ? "A newer follow-up was already sent on this thread. Follow up from that message instead."
-        : "A follow-up for this message already exists. Send or cancel that draft first.",
-    );
-  }
-  const sequence = Math.max(1, ...sent.map((draft) => draft.sequence ?? 1)) + 1;
-  const lastSentAt = previous.sent_at ?? previous.created_at;
-  const daysSince = Math.max(
-    0,
-    Math.floor((Date.now() - new Date(lastSentAt).getTime()) / 86_400_000),
-  );
-  // Continue the exact thread address, even when a reviewer edited the draft
-  // after it was created. The contact id still anchors the history; only the
-  // recipient address can differ from the contact row.
-  const contactEmail = (contact.normalized_value ?? contact.contact_value).trim().toLowerCase();
-  const targetEmail = (input.toEmail?.trim() || previous.to_email).trim().toLowerCase();
-  if (!targetEmail.includes("@")) throw ApiError.badRequest(`${targetEmail} is not an email address`);
-  const recipientSource: "lead_contact" | "custom" =
-    targetEmail === contactEmail && source !== "custom" ? "lead_contact" : "custom";
-  const lastSubject = previous.subject.trim();
-  const threadSubject = /^re\s*:/i.test(lastSubject) ? lastSubject : `Re: ${lastSubject}`;
-  const previousEmails = sent
-    .slice(-4)
-    .reverse()
-    .map((draft) => ({
-      subject: draft.subject,
-      body: clipText(draft.body_text, 1_400),
-      sentAt: (draft.sent_at ?? draft.created_at).slice(0, 10),
-      sequence: draft.sequence ?? 1,
-    }));
-
-  const today = new Date().toISOString().slice(0, 10);
-  // Continue from the same person/mailbox that sent the previous touch.
-  const brand = await resolveSenderBrand(previous.sender_account_id ?? input.senderAccountId);
-  const prompt = await resolvePrompt("follow_up");
-  const normalizedRecipient = toNormalizedContact(contact);
-  const promptRecipient =
-    targetEmail === normalizedRecipient.normalizedValue
-      ? normalizedRecipient
-      : { ...normalizedRecipient, normalizedValue: targetEmail, contactValue: targetEmail };
-  const rendered = renderPromptPair(
-    prompt,
-    buildPromptVars({
-      lead: rehydrateNormalizedLead(lead, await leadsRepo.contacts(proposal.lead_id)),
-      recipient: promptRecipient,
-      brand,
-      today,
-      language: env.PROPOSAL_LANGUAGE,
-      ppd,
-      history: {
-        sequence,
-        previousEmails,
-        lastSubject,
-        lastSentAt: lastSentAt.slice(0, 10),
-        daysSinceLastEmail: daysSince,
-        threadSubject,
-      },
-    }),
-  );
-
-  const job = await chatgptJobsRepo.create({
-    leadId: proposal.lead_id,
-    proposalId: proposal.id,
-    contactId: contact.id,
-    kind: "follow_up",
-    promptKey: prompt.key,
-    promptLabel: prompt.label,
-    promptSystem: rendered.system,
-    promptUser: rendered.user,
-    promptMeta: promptMeta(prompt, rendered.unknown),
-    context: {
-      kind: "follow_up",
-      contactId: contact.id,
-      toEmail: targetEmail,
-      recipientSource,
-      cc: previous.cc ?? null,
-      senderAccountId: previous.sender_account_id ?? null,
-      previousDraftId: previous.id,
-      sequence,
-      threadSubject,
-      brand,
-    } as unknown as Json,
-    createdBy: input.createdBy ?? "",
-  });
-
-  logger.info("chatgpt_follow_up_prepared", {
-    jobId: job.id,
-    leadId: proposal.lead_id,
-    proposalId: proposal.id,
-    previousDraftId: previous.id,
-    sequence,
-  });
-
-  return { job, dto: toChatGptJobDto(job), reused: false };
+  return { job, dto: toChatGptJobDto(job) };
 }
 
 export type CompleteJobResult = {
   job: ChatGptJobDto;
   proposal?: ProposalRow;
-  ppd?: ProposalPpd;
-  email?: {
-    subject: string;
-    content: string;
-  };
+  email?: SanitizedEmail;
   draft?: EmailDraftRow | null;
   draftError?: string | null;
   recipient?: { email: string; source: "lead_contact" | "custom"; contactId: string };
-  documentWords?: number;
   warnings: string[];
 };
 
@@ -491,14 +216,7 @@ export async function completeChatGptJob(
   let result: CompleteJobResult;
   try {
     const parsed = parseModelJson(answer);
-    const context = row.context as unknown as JobContext;
-    if (row.kind === "ppd_document") {
-      result = await completePpd(row, parsed, context as PpdJobContext);
-    } else if (row.kind === "email_draft") {
-      result = await completeEmail(row, parsed, context as EmailJobContext);
-    } else {
-      result = await completeFollowUp(row, parsed, context as FollowUpJobContext);
-    }
+    result = await completeEmail(row, parsed, row.context as unknown as EmailJobContext);
   } catch (error) {
     // The answer was bad or the write failed: give the job back so a corrected
     // paste (or a retry) can claim it again instead of blocking the lead.
@@ -510,60 +228,6 @@ export async function completeChatGptJob(
   return { ...result, job: toChatGptJobDto(completed) };
 }
 
-async function completePpd(
-  row: ChatGptJobRow,
-  parsed: unknown,
-  context: PpdJobContext,
-): Promise<CompleteJobResult> {
-  const lead = await leadsRepo.byId(row.lead_id);
-  const contact = row.contact_id ? await leadsRepo.contactById(row.contact_id) : null;
-  const brand = context.brand ?? brandConfig();
-  const ppd = sanitizePpd(
-    parsed,
-    ppdContext(brand, lead, contact, context.today || new Date().toISOString().slice(0, 10)),
-  );
-  const words = ppdWordCount(ppd);
-  const warnings = [
-    ...bracketWarnings(findBracketTokens(parsed)),
-    ...unknownVarWarnings(row),
-  ];
-  if (words < Math.round(DOC_WORD_TARGET.min * 0.5)) {
-    warnings.push(
-      `The answer is short (${words} words). Check the document before sending it; regenerate if sections are missing.`,
-    );
-  }
-  warnings.push(...ppdScheduleWarnings(ppd));
-
-  const proposal = await proposalsRepo.create({
-    leadId: row.lead_id,
-    leadContactId: row.contact_id,
-    version: context.version,
-    output: { ppd },
-    model: "chatgpt-session",
-    provider: "chatgpt-session",
-    usage: null,
-    pdfStatus: "pending",
-  });
-  // A failed status touch must not make the caller retry: the proposal is
-  // already stored, and a retry would collide with its version.
-  await leadsRepo.setStatus(row.lead_id, "proposal_ready").catch((error) => {
-    logger.warn("chatgpt_ppd_status_failed", {
-      jobId: row.id,
-      error: error instanceof Error ? error.message : String(error),
-    });
-  });
-
-  logger.info("chatgpt_ppd_completed", {
-    jobId: row.id,
-    proposalId: proposal.id,
-    version: context.version,
-    words,
-    warnings,
-  });
-
-  return { job: toChatGptJobDto(row), proposal, ppd, documentWords: words, warnings };
-}
-
 async function completeEmail(
   row: ChatGptJobRow,
   parsed: unknown,
@@ -572,26 +236,18 @@ async function completeEmail(
   if (!row.proposal_id) throw ApiError.badRequest("This job has no proposal attached");
   const proposal = await proposalsRepo.byId(row.proposal_id);
   const lead = await leadsRepo.byId(proposal.lead_id);
-  const ppd = proposal.ppd as unknown as ProposalPpd;
   const brand = context.brand ?? brandConfig();
-  const email = sanitizeEmail(parsed, {
-    jobTitle: lead.job_title ?? ppd.job_title,
-    ppd,
-    signature: brand.signature,
-    sender: brand,
-    jobDescription: lead.job_description ?? "",
-    jobQuestions: extractQuestions(lead.job_description),
-    includeWhatsappContact: true,
-  });
-  const warnings = [
-    ...bracketWarnings(findBracketTokens(parsed)),
-    ...unknownVarWarnings(row),
-  ];
+  const email = sanitizeEmail(parsed, { signature: brand.signature });
+  const warnings = [...email.warnings, ...unknownVarWarnings(row)];
+
+  if (email.skipped) {
+    logger.info("chatgpt_email_skipped", { jobId: row.id, leadId: lead.id });
+    return { job: toChatGptJobDto(row), warnings };
+  }
 
   const saved = await proposalsRepo.update(proposal.id, {
     email_subject: email.subject,
     email_content: email.content,
-    email_html: textToHtml(email.content),
     model: "chatgpt-session",
   });
 
@@ -636,56 +292,32 @@ async function completeEmail(
   };
 }
 
-async function completeFollowUp(
-  row: ChatGptJobRow,
-  parsed: unknown,
-  context: FollowUpJobContext,
-): Promise<CompleteJobResult> {
-  if (!row.proposal_id) throw ApiError.badRequest("This job has no proposal attached");
-  const proposal = await proposalsRepo.byId(row.proposal_id);
-  const lead = await leadsRepo.byId(proposal.lead_id);
-  const ppd = proposal.ppd as unknown as ProposalPpd;
-  const brand = context.brand ?? brandConfig();
-  const email = sanitizeEmail(parsed, {
-    jobTitle: lead.job_title ?? ppd.job_title,
-    ppd,
-    signature: brand.signature,
-    sender: brand,
-    jobDescription: lead.job_description ?? "",
-    jobQuestions: extractQuestions(lead.job_description),
+/**
+ * The proposals row is the email container. Reuse the one for this lead and
+ * contact (or the requested one), or create an empty container.
+ */
+async function emailContainer(
+  leadId: string,
+  proposalId: string | null | undefined,
+  contactId: string,
+): Promise<ProposalRow> {
+  const proposals = await leadsRepo.proposals(leadId);
+  if (proposalId) {
+    const requested = proposals.find((p) => p.id === proposalId);
+    if (!requested) throw ApiError.notFound("This proposal does not belong to the lead");
+    return requested;
+  }
+  const existing = proposals.find((p) => (p.lead_contact_id ?? null) === contactId);
+  if (existing) return existing;
+  const version = await leadsRepo.nextVersion(contactId, leadId);
+  return proposalsRepo.create({
+    leadId,
+    leadContactId: contactId,
+    version,
+    model: "chatgpt-session",
+    provider: "chatgpt-session",
+    usage: null,
   });
-  const warnings = [
-    ...bracketWarnings(findBracketTokens(parsed)),
-    ...unknownVarWarnings(row),
-  ];
-  const threadSubject = context.threadSubject || email.subject;
-  const finalEmail = { ...email, subject: threadSubject };
-
-  const draft = await createFollowUpDraft({
-    proposalId: proposal.id,
-    leadContactId: context.contactId,
-    toEmail: context.toEmail,
-    subject: threadSubject,
-    bodyText: finalEmail.content,
-    cc: context.cc,
-    recipientSource: context.recipientSource,
-    senderAccountId: context.senderAccountId,
-    parentDraftId: context.previousDraftId,
-    sequence: context.sequence,
-  });
-
-  return {
-    job: toChatGptJobDto(row),
-    proposal,
-    email: finalEmail,
-    draft,
-    recipient: {
-      email: context.toEmail,
-      source: context.recipientSource,
-      contactId: context.contactId,
-    },
-    warnings,
-  };
 }
 
 function promptMeta(
@@ -708,17 +340,6 @@ function unknownVarWarnings(row: ChatGptJobRow): string[] {
   return meta.unknownVars?.length
     ? [`the prompt left unknown {{variables}} unsubstituted: ${meta.unknownVars.join(", ")}`]
     : [];
-}
-
-async function resolveProposal(leadId: string, proposalId?: string | null) {
-  const proposals = await leadsRepo.proposals(leadId);
-  const proposal = proposalId
-    ? proposals.find((p) => p.id === proposalId)
-    : (proposals.find((p) => p.ppd != null) ?? proposals[0]);
-  if (!proposal) {
-    throw ApiError.notFound("This lead has no PPD yet. Generate the document first.");
-  }
-  return proposal;
 }
 
 /**
@@ -820,9 +441,4 @@ function balancedEnd(text: string, start: number): number {
     }
   }
   return -1;
-}
-
-function clipText(value: string, max: number): string {
-  const text = value.trim();
-  return text.length > max ? `${text.slice(0, max - 1)}\u2026` : text;
 }

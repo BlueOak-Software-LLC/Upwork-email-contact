@@ -5,7 +5,7 @@ import { asService, createTestDb } from "./helpers/db";
 /**
  * 0008 adds the durable ChatGPT-session hand-off and multi-touch drafts; 0009
  * adds the `completing` claim state. The partial unique index is the important
- * part: two live PPD jobs on one lead must be impossible, while a finished job
+ * part: two live email jobs on one lead must be impossible, while a finished job
  * must not block the next version.
  */
 
@@ -34,7 +34,7 @@ async function job(leadId: string, kind: string, status = "queued") {
     db,
     `insert into public.chatgpt_jobs
        (lead_id, kind, status, prompt_key, prompt_label, prompt_system, prompt_user, context)
-     values ($1, $2, $3, $2, $2, 'system', 'user', '{"kind":"ppd_document"}'::jsonb)
+     values ($1, $2, $3, $2, $2, 'system', 'user', '{"kind":"email_draft"}'::jsonb)
      returning id`,
     [leadId, kind, status],
   );
@@ -44,19 +44,17 @@ async function job(leadId: string, kind: string, status = "queued") {
 describe("0008/0009 chatgpt jobs", () => {
   it("allows one live job per kind and frees the slot when it ends", async () => {
     const leadId = await lead("ChatGPT concurrency");
-    const first = await job(leadId, "ppd_document");
+    const first = await job(leadId, "email_draft");
 
-    await expect(job(leadId, "ppd_document")).rejects.toThrow();
-    // A different kind is a different slot.
-    await expect(job(leadId, "email_draft")).resolves.toBeTruthy();
+    await expect(job(leadId, "email_draft")).rejects.toThrow();
 
     await asService(db, `update public.chatgpt_jobs set status = 'cancelled' where id = $1`, [first]);
-    await expect(job(leadId, "ppd_document")).resolves.toBeTruthy();
+    await expect(job(leadId, "email_draft")).resolves.toBeTruthy();
   });
 
   it("lets exactly one request claim completion and keeps the live slot occupied", async () => {
     const leadId = await lead("Completion claim");
-    const id = await job(leadId, "ppd_document");
+    const id = await job(leadId, "email_draft");
 
     const first = await asService<{ id: string }>(
       db,
@@ -76,11 +74,11 @@ describe("0008/0009 chatgpt jobs", () => {
     );
     expect(second.rows).toHaveLength(0);
 
-    // `completing` still holds the live slot, so no second PPD can start.
-    await expect(job(leadId, "ppd_document")).rejects.toThrow();
+    // `completing` still holds the live slot, so no second email can start.
+    await expect(job(leadId, "email_draft")).rejects.toThrow();
 
     await asService(db, `update public.chatgpt_jobs set status = 'completed' where id = $1`, [id]);
-    await expect(job(leadId, "ppd_document")).resolves.toBeTruthy();
+    await expect(job(leadId, "email_draft")).resolves.toBeTruthy();
   });
 
   it("stores follow-up sequence, parent and purpose on a draft", async () => {
@@ -108,12 +106,12 @@ describe("0008/0009 chatgpt jobs", () => {
     expect(rows[0]).toEqual({ sequence: 2, parent_draft_id: parent, purpose: "follow_up" });
   });
 
-  it("accepts a follow_up prompt key and still rejects an unknown key", async () => {
+  it("accepts the email_draft prompt key and still rejects an unknown key", async () => {
     await expect(
       asService(
         db,
         `insert into public.prompt_templates (key, label, system_text, user_template)
-         values ('follow_up', 'Follow-up', 'system', 'user')`,
+         values ('email_draft', 'Email draft', 'system', 'user')`,
       ),
     ).resolves.toBeTruthy();
     await expect(

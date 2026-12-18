@@ -35,9 +35,8 @@ export interface IngestOptions {
  * Two deliberate stops. A payload whose `job_id` **or** job link already exists
  * is reported as a duplicate rather than added or overwritten, because the
  * scraper re-posts the same job with different tracking parameters. And nothing
- * is generated on arrival: the email draft, the PDF and the send are human
- * decisions made on the lead page, and so is writing the first draft of the
- * document. The old `?auto=true` flag and AUTO_ENRICH_LEADS env are ignored:
+ * is generated on arrival: the email draft and the send are human decisions
+ * made on the lead page, and so is writing the first draft. The old `?auto=true` flag and AUTO_ENRICH_LEADS env are ignored:
  * prompts only run in the signed-in ChatGPT tab when a person asks for one.
  * Every step is individually failure-isolated: the lead row is always stored.
  */
@@ -90,7 +89,7 @@ export async function ingestLeadPayload(
   const proposalsFromRun: ProposalRow[] = [];
 
   // Manual by default, always. The lead is stored and the dashboard shows it;
-  // generation starts only when a person clicks Generate PPD/email, because it
+  // generation starts only when a person clicks Generate email, because it
   // now runs in their own signed-in ChatGPT tab rather than on the server.
   const generation = {
     attempted: 0,
@@ -99,7 +98,7 @@ export async function ingestLeadPayload(
     skipped: true,
     reason: options.dryRun
       ? "dryRun"
-      : "manual — the lead is stored; click \"Generate PPD\" on the lead page to run the prompt in your ChatGPT session",
+      : "manual — the lead is stored; click \"Generate email\" on the lead page to run the prompt in your ChatGPT session",
   };
 
   await stamp(lead, emailContacts.length ? "enriched" : "received");

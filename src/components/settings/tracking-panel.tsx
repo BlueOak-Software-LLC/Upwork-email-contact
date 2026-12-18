@@ -65,7 +65,7 @@ export function TrackingPanel({
           <Item
             label="LINK_TRACKING"
             value={env.LINK_TRACKING ? "true" : "false"}
-            note="rewrites http(s) URLs found in the body to /c/<token>; the attached PDF is never rewritten"
+            note="rewrites http(s) URLs found in the body to /c/<token>"
           />
           <Item
             label="TRACKING_DOMAIN"

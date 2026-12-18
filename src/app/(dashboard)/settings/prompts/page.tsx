@@ -5,14 +5,11 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Prompts · Upwork Outreach" };
 
 /**
- * /settings/prompts — the three prompt pairs used by the pipeline. They are
- * pasted into the signed-in ChatGPT tab, so the model there answers them.
- *
- * `ppd_document` runs at step 1 (the proposal document only), `email_draft`
- * runs at step 3 against the reviewed PPD, and `follow_up` runs for a second
- * (or later) message on a thread that was already sent. Saved edits live in the
+ * /settings/prompts — the cold-email prompt. It is pasted into the signed-in
+ * ChatGPT tab, so the model there answers it. Saved edits live in the
  * `prompt_templates` table; resetting removes the row so the code default in
- * `src/server/services/prompts/proposal.prompt.ts` applies again.
+ * `src/server/services/prompts/proposal.prompt.ts` applies again. Follow-ups
+ * are fixed templates, not model-written, so they have no prompt here.
  */
 export default async function PromptsPage() {
   return (
@@ -20,18 +17,14 @@ export default async function PromptsPage() {
       <header className="space-y-1">
         <h2 className="text-xl font-semibold">Prompts</h2>
         <p className="text-sm text-muted">
-          Three prompts: the document, the first outreach email, and each
-          follow-up. These templates are workspace-wide: every signed-in user
-          runs the same text in their own ChatGPT tab, so one person changing a
-          prompt changes it for the whole team. The PDF is never model-written —
-          it compiles from the reviewed document.
+          One prompt: the cold email. These templates are workspace-wide: every signed-in user runs
+          the same text in their own ChatGPT tab, so one person changing a prompt changes it for the
+          whole team.
         </p>
       </header>
 
       <div className="space-y-4">
-        <PromptEditor promptKey="ppd_document" defaultOpen />
-        <PromptEditor promptKey="email_draft" />
-        <PromptEditor promptKey="follow_up" />
+        <PromptEditor promptKey="email_draft" defaultOpen />
       </div>
 
       <section className="card p-5 text-sm">

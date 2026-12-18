@@ -781,9 +781,8 @@ export const leadsRepo = {
   },
 
   /**
-   * What a human should do next, newest first. The overview shows this instead
-   * of a wall of counts, because the pipeline only moves when somebody reviews
-   * a document or approves a draft.
+   * What a human should do next, newest first: the cold emails waiting for a
+   * review-and-send click. Follow-ups are sent automatically and never appear.
    *
    * Each block degrades to an empty list: a missing table or column must never
    * take the dashboard down.
@@ -808,45 +807,18 @@ export const leadsRepo = {
       }
     };
 
-    const [unreviewed, reviewedNoEmail, drafts, pdfsPending] = await Promise.all([
-      safe<ProposalQueueRow>(() =>
-        supabase
-          .from("proposals")
-          .select("id,lead_id,version,created_at,ppd_reviewed_at")
-          .is("ppd_reviewed_at", null)
-          .order("created_at", { ascending: false })
-          .limit(limit),
-      ),
-      safe<ReviewedEmailRow>(() =>
-        supabase
-          .from("proposals")
-          .select("id,lead_id,version,ppd_reviewed_at,email_subject")
-          .not("ppd_reviewed_at", "is", null)
-          .eq("email_subject", "")
-          .order("ppd_reviewed_at", { ascending: false })
-          .limit(limit),
-      ),
-      safe<DraftQueueRow>(() =>
-        supabase
-          .from("email_drafts")
-          .select("id,lead_id,proposal_id,subject,to_email,status,updated_at")
-          .eq("status", "draft")
-          .order("updated_at", { ascending: false })
-          .limit(limit),
-      ),
-      safe<PdfQueueRow>(() =>
-        supabase
-          .from("proposals")
-          .select("id,lead_id,version,pdf_status")
-          .eq("pdf_status", "pending")
-          .not("ppd_reviewed_at", "is", null)
-          .limit(limit),
-      ),
-    ]);
+    const drafts = await safe<DraftQueueRow>(() =>
+      supabase
+        .from("email_drafts")
+        .select("id,lead_id,proposal_id,subject,to_email,status,updated_at")
+        .eq("status", "draft")
+        .order("updated_at", { ascending: false })
+        .limit(limit),
+    );
 
     const leadIds = [
       ...new Set(
-        [...unreviewed, ...reviewedNoEmail, ...drafts, ...pdfsPending]
+        [...drafts]
           .map((row) => row.lead_id)
           .filter((value): value is string => typeof value === "string"),
       ),
@@ -865,19 +837,6 @@ export const leadsRepo = {
     const title = (leadId: string) => titles.get(leadId) ?? leadId.slice(0, 8);
 
     return {
-      awaitingReview: unreviewed.map((row) => ({
-        leadId: row.lead_id,
-        proposalId: row.id,
-        version: row.version,
-        title: title(row.lead_id),
-        createdAt: row.created_at,
-      })),
-      reviewedAwaitingEmail: reviewedNoEmail.map((row) => ({
-        leadId: row.lead_id,
-        proposalId: row.id,
-        version: row.version,
-        title: title(row.lead_id),
-      })),
       draftsToSend: drafts.map((row) => ({
         leadId: row.lead_id,
         draftId: row.id,
@@ -885,31 +844,9 @@ export const leadsRepo = {
         subject: row.subject || "(no subject)",
         title: title(row.lead_id),
       })),
-      pdfsAwaitingRender: pdfsPending.map((row) => ({
-        leadId: row.lead_id,
-        proposalId: row.id,
-        version: row.version,
-        title: title(row.lead_id),
-      })),
     };
   },
 };
-
-interface ProposalQueueRow {
-  id: string;
-  lead_id: string;
-  version: number;
-  created_at: string;
-  ppd_reviewed_at: string | null;
-}
-
-interface ReviewedEmailRow {
-  id: string;
-  lead_id: string;
-  version: number;
-  ppd_reviewed_at: string;
-  email_subject: string;
-}
 
 interface DraftQueueRow {
   id: string;
@@ -919,11 +856,4 @@ interface DraftQueueRow {
   to_email: string;
   status: string;
   updated_at: string;
-}
-
-interface PdfQueueRow {
-  id: string;
-  lead_id: string;
-  version: number;
-  pdf_status: string;
 }
